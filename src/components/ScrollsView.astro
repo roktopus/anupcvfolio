@@ -207,14 +207,26 @@ const postsWithMeta: PostMeta[] = await Promise.all(
 const featured = postsWithMeta[0];
 const rest = postsWithMeta.slice(1);
 
-const topicChips: { label: string; icon: string }[] = [
+const topicOrder: { label: string; icon: string }[] = [
     { label: 'Engineering', icon: 'legacy' },
     { label: 'Product', icon: 'saas' },
     { label: 'XR / 3D Web', icon: 'spatial' },
     { label: 'Music', icon: 'play' },
     { label: 'Travel', icon: 'rocket' },
-    { label: 'Videos', icon: 'play' },
     { label: 'Personal', icon: 'spark' },
+];
+
+const topicCounts = postsWithMeta.reduce<Record<string, number>>((acc, post) => {
+    acc[post.category] = (acc[post.category] || 0) + 1;
+    return acc;
+}, {});
+
+const hasVideos = postsWithMeta.some((post) => post.type === 'video');
+
+const topicChips: { label: string; icon: string }[] = [
+    { label: 'All', icon: 'scroll' },
+    ...topicOrder.filter((chip) => (topicCounts[chip.label] || 0) > 0),
+    ...(hasVideos ? [{ label: 'Videos', icon: 'play' }] : []),
 ];
 ---
 
@@ -238,7 +250,7 @@ const topicChips: { label: string; icon: string }[] = [
 
             <div class="cv-hero-title-wrap flex flex-col gap-3">
                 <h1 class="cv-scrolls-title text-4xl sm:text-5xl font-bold tracking-tight text-headings">
-                    Scrolls from <span class="cv-accent-text">the Field</span>
+                    Scrolls from <span class="cv-accent-text">My Desk</span>
                     <span class="cv-title-spark cv-accent-text"><PortfolioIcon name="spark" size={26} /></span>
                 </h1>
                 <p class="cv-scrolls-intro text-base sm:text-lg text-foreground max-w-2xl">
@@ -247,15 +259,15 @@ const topicChips: { label: string; icon: string }[] = [
                 </p>
             </div>
 
-            <div class="cv-chip-rail cv-scroll-x flex gap-2 pb-1">
+            <div class="cv-chip-rail cv-scroll-x flex gap-2 pb-1" role="group" aria-label="Filter scrolls by topic">
                 {
                     topicChips.map((chip) => (
                         <button
                             type="button"
                             class="cv-chip"
                             data-topic={chip.label}
-                            data-active="false"
-                            aria-pressed="false"
+                            data-active={chip.label === 'All' ? 'true' : 'false'}
+                            aria-pressed={chip.label === 'All' ? 'true' : 'false'}
                         >
                             <PortfolioIcon name={chip.icon} size={14} />
                             <span>{chip.label}</span>
@@ -272,8 +284,13 @@ const topicChips: { label: string; icon: string }[] = [
             <Container as="section" wide class="pt-8 sm:pt-10">
                 <a
                     href={featured.postUrl}
+                    id="scrolls-featured"
                     class="cv-card cv-featured group flex flex-col md:flex-row overflow-hidden"
                     data-astro-prefetch="hover"
+                    data-category={featured.category}
+                    data-type={featured.type}
+                    data-title={featured.title.toLowerCase()}
+                    data-date={featured.date.getTime()}
                 >
                     <div class="cv-featured-media">
                         {featured.heroThumbSrc ? (
@@ -800,11 +817,13 @@ const topicChips: { label: string; icon: string }[] = [
 
 <script>
     // @ts-nocheck
-    function initScrollsToolbar() {
+        function initScrollsToolbar() {
         const grid = document.getElementById('scrolls-grid');
         if (!grid || grid.dataset.hydrated === 'true') return;
 
         const items = Array.from(grid.querySelectorAll('.cv-post-item'));
+        const featured = document.getElementById('scrolls-featured');
+        const featuredSection = featured?.closest('section') || null;
         const empty = document.getElementById('scrolls-empty');
         const search = document.getElementById('scrolls-search');
         const sortSelect = document.getElementById('scrolls-sort');
@@ -819,21 +838,31 @@ const topicChips: { label: string; icon: string }[] = [
             sort: 'newest',
         };
 
-        function apply() {
-            let visible = items.filter((it) => {
-                const title = it.dataset.title || '';
-                const type = it.dataset.type;
-                const cat = it.dataset.category;
-                const matchesQ = !state.q || title.includes(state.q);
-                const matchesType = state.type === 'all' || type === state.type;
-                // "Videos" chip filters to video type; other topic chips filter by category.
-                const topicOk = !state.topic
-                    ? true
-                    : state.topic === 'Videos'
-                      ? type === 'video'
-                      : cat === state.topic;
-                return matchesQ && matchesType && topicOk;
+        function matchesFilters(el) {
+            const title = el.dataset.title || '';
+            const type = el.dataset.type;
+            const cat = el.dataset.category;
+            const matchesQ = !state.q || title.includes(state.q);
+            const matchesType = state.type === 'all' || type === state.type;
+            // "Videos" chip filters to video type; other topic chips filter by category.
+            const topicOk = !state.topic || state.topic === 'All'
+                ? true
+                : state.topic === 'Videos'
+                  ? type === 'video'
+                  : cat === state.topic;
+            return matchesQ && matchesType && topicOk;
+        }
+
+        function setTopicActive(activeLabel) {
+            topicBtns.forEach((b) => {
+                const on = b.dataset.topic === activeLabel;
+                b.dataset.active = on ? 'true' : 'false';
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
+        }
+
+        function apply() {
+            let visible = items.filter((it) => matchesFilters(it));
 
             visible.sort((a, b) => {
                 const da = Number(a.dataset.date);
@@ -851,7 +880,17 @@ const topicChips: { label: string; icon: string }[] = [
                 grid.appendChild(it);
             });
 
-            empty.classList.toggle('hidden', visible.length > 0);
+            if (featured && featuredSection) {
+                const featuredVisible = matchesFilters(featured);
+                featuredSection.style.display = featuredVisible ? '' : 'none';
+                featuredSection.setAttribute('aria-hidden', featuredVisible ? 'false' : 'true');
+            }
+
+            const featuredVisible =
+                featured && featuredSection
+                    ? featuredSection.style.display !== 'none'
+                    : false;
+            empty.classList.toggle('hidden', visible.length > 0 || featuredVisible);
         }
 
         search.addEventListener('input', () => {
@@ -892,18 +931,12 @@ const topicChips: { label: string; icon: string }[] = [
         topicBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 const label = btn.dataset.topic;
-                if (state.topic === label) {
+                if (label === 'All' || state.topic === label) {
                     state.topic = null;
-                    btn.dataset.active = 'false';
-                    btn.setAttribute('aria-pressed', 'false');
+                    setTopicActive('All');
                 } else {
-                    topicBtns.forEach((b) => {
-                        b.dataset.active = 'false';
-                        b.setAttribute('aria-pressed', 'false');
-                    });
-                    btn.dataset.active = 'true';
-                    btn.setAttribute('aria-pressed', 'true');
                     state.topic = label;
+                    setTopicActive(label);
                 }
                 apply();
             });

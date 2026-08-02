@@ -4,6 +4,8 @@ import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { remarkReadingTime } from './src/lib/remark.mjs';
+import { rehypeLazyImages } from './src/lib/rehype-lazy-images.mjs';
+import { rehypeWrapTables } from './src/lib/rehype-wrap-tables.mjs';
 
 // https://astro.build/config
 export default defineConfig({
@@ -14,6 +16,7 @@ export default defineConfig({
   },
   markdown: {
     remarkPlugins: [remarkReadingTime],
+    rehypePlugins: [rehypeLazyImages, rehypeWrapTables],
     shikiConfig: {
       theme: 'gruvbox-dark-medium',
     },
@@ -30,6 +33,7 @@ export default defineConfig({
     mdx({
       optimize: true,
       syntaxHighlight: 'shiki',
+      rehypePlugins: [rehypeLazyImages, rehypeWrapTables],
     }),
   ],
   // Single variable font: one preload + one @font-face (avoids 5 static files competing with LCP text).

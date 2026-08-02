@@ -11,10 +11,14 @@ export type AuthorInfo = {
   username?: string;
   location?: string;
   pronouns?: string;
+  sameAs?: string[];
 };
 
 export type Seo = z.infer<typeof seoSchemaWithoutImage> & {
   image?: any;
+  /** ISO date for Article/BlogPosting JSON-LD */
+  datePublished?: string;
+  dateModified?: string;
 };
 
 type DefaultConfigurationType = {
@@ -32,6 +36,12 @@ export const DEFAULT_CONFIGURATION: DefaultConfigurationType = {
     username: 'anupjambhekar',
     location: 'Pune 🇮🇳',
     pronouns: 'He/Him',
+    sameAs: [
+      'https://x.com/anupjambhekar',
+      'https://www.linkedin.com/in/anupjambhekar/',
+      'https://github.com/anupjambhekar',
+      'https://www.instagram.com/anupjambhekar/',
+    ],
   },
   seo: {
     title: 'Anup Jambhekar — Principal Engineer',

@@ -35,7 +35,13 @@ const minutesRead = remarkPluginFrontmatter.minutesRead as string | undefined;
 const description = entry.data.seo?.description ?? '';
 ---
 
-<BaseLayout seo={entry.data.seo} quietBackground>
+<BaseLayout
+  seo={{
+    ...entry.data.seo,
+    datePublished: entry.data.date.toISOString(),
+  }}
+  quietBackground
+>
   {heroImage && (
     <Fragment slot="head">
       <link
@@ -109,7 +115,7 @@ const description = entry.data.seo?.description ?? '';
             sizes="(max-width: 768px) 100vw, 768px"
             loading="eager"
             fetchpriority="high"
-            decoding="sync"
+            decoding="async"
             class="object-cover w-full h-full"
           />
         </div>
@@ -194,6 +200,67 @@ const description = entry.data.seo?.description ?? '';
       border: 0;
       display: block;
     }
+
+    /* Wide markdown tables: scroll inside the card, never bleed past it. */
+    .cv-table-scroll {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      -webkit-overflow-scrolling: touch;
+      margin: 1.35rem 0;
+      border: 1px solid var(--border-soft);
+      border-radius: 0.75rem;
+      background: color-mix(in oklab, var(--surface) 92%, var(--palette-800) 8%);
+    }
+    .cv-table-scroll table {
+      display: table;
+      width: max-content !important;
+      max-width: none !important;
+      min-width: 100%;
+      margin: 0 !important;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+      line-height: 1.45;
+    }
+    .cv-table-scroll th,
+    .cv-table-scroll td {
+      padding: 0.65rem 0.85rem;
+      vertical-align: top;
+      text-align: left;
+      border-bottom: 1px solid var(--border-soft);
+      white-space: normal;
+      overflow-wrap: break-word;
+      min-width: 10.5rem;
+      color: var(--palette-800);
+    }
+    .cv-table-scroll th {
+      font-weight: 700;
+      font-size: 0.82rem;
+      letter-spacing: 0.01em;
+      background: color-mix(in oklab, var(--accent-soft) 55%, transparent);
+      white-space: nowrap;
+    }
+    .cv-table-scroll tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .cv-keypoint {
+      margin: 1.35rem 0;
+      padding: 0.95rem 1.15rem;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 0.85rem 0.85rem 0;
+      color: var(--palette-800);
+      font-size: 1.08rem;
+      font-weight: 600;
+      line-height: 1.55;
+    }
+    .dark .cv-keypoint {
+      background: color-mix(in oklab, var(--accent-soft) 70%, #000 30%);
+    }
   </style>
 
   <style>
@@ -205,6 +272,8 @@ const description = entry.data.seo?.description ?? '';
       border-radius: 16px;
       box-shadow: var(--shadow-card);
       padding: 1.25rem 1.15rem 1.5rem;
+      min-width: 0;
+      overflow-x: hidden;
     }
     @media (min-width: 640px) {
       .cv-article {
@@ -268,6 +337,8 @@ const description = entry.data.seo?.description ?? '';
       color: var(--palette-800);
       font-size: 1.125rem;
       line-height: 1.75;
+      min-width: 0;
+      max-width: 100%;
     }
     .cv-prose :global(p),
     .cv-prose :global(li) {
@@ -306,6 +377,14 @@ const description = entry.data.seo?.description ?? '';
       color: var(--palette-700);
       font-size: 1.125rem;
       line-height: 1.7;
+    }
+    .cv-prose :global(img) {
+      width: 100%;
+      height: auto;
+      border-radius: 0.75rem;
+      margin: 1.5rem 0;
+      content-visibility: auto;
+      contain-intrinsic-size: 1200px 675px;
     }
     .cv-article-rule {
       border: 0;
@@ -452,11 +531,28 @@ const description = entry.data.seo?.description ?? '';
       });
     }
 
+    function hydrateScrollableTables() {
+      const prose = document.querySelector('article .prose');
+      if (!prose) return;
+
+      prose.querySelectorAll('table').forEach((table) => {
+        if (table.parentElement?.classList.contains('cv-table-scroll')) return;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'cv-table-scroll';
+        table.replaceWith(wrap);
+        wrap.appendChild(table);
+      });
+    }
+
     hydrateYouTubePreviews();
     hydrateChordSheets();
+    hydrateScrollableTables();
     document.addEventListener('astro:page-load', hydrateYouTubePreviews);
     document.addEventListener('astro:after-swap', hydrateYouTubePreviews);
     document.addEventListener('astro:page-load', hydrateChordSheets);
     document.addEventListener('astro:after-swap', hydrateChordSheets);
+    document.addEventListener('astro:page-load', hydrateScrollableTables);
+    document.addEventListener('astro:after-swap', hydrateScrollableTables);
   </script>
 </BaseLayout>

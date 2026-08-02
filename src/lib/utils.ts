@@ -13,8 +13,17 @@ export const formatDate = (date: Date) => {
   return formatter.format(new Date(date));
 };
 
-export const generateAbsoluteUrl = (path: string) =>
-  DEFAULT_CONFIGURATION.baseUrl.concat(path);
+/** Absolute site URL for a path, or pass-through if already absolute. */
+export const generateAbsoluteUrl = (path: string) => {
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = DEFAULT_CONFIGURATION.baseUrl.replace(/\/$/, '');
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${base}${normalized}`;
+};
+
+/** Prefer frontmatter override; otherwise use the current path. Always absolute. */
+export const resolveCanonicalUrl = (pathname: string, override?: string) =>
+  generateAbsoluteUrl(override?.trim() || pathname || '/');
 
 export const isDevelopment = () => import.meta.env.MODE === 'development';
 
