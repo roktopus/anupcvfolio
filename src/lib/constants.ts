@@ -39,7 +39,7 @@ export const DEFAULT_CONFIGURATION: DefaultConfigurationType = {
     sameAs: [
       'https://x.com/anupjambhekar',
       'https://www.linkedin.com/in/anupjambhekar/',
-      'https://github.com/anupjambhekar',
+      'https://github.com/roktopus',
       'https://www.instagram.com/anupjambhekar/',
     ],
   },
