@@ -4,7 +4,7 @@ import Avatar from '@/components/ui/Avatar.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { DEFAULT_CONFIGURATION } from '@/lib/constants';
 import { formatDate } from '@/lib/utils';
-import { deriveCategory } from '@/lib/post-meta';
+import { getPostCategory } from '@/lib/post-meta';
 import PortfolioIcon from '@/components/ui/PortfolioIcon.astro';
 import { Image, getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
@@ -20,7 +20,8 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content, remarkPluginFrontmatter } = await render(entry);
-const heroImage = entry.data.image
+const showHero = Boolean(entry.data.image) && entry.data.hero !== false;
+const heroImage = showHero && entry.data.image
   ? await getImage({
       src: entry.data.image,
       format: 'webp',
@@ -29,7 +30,7 @@ const heroImage = entry.data.image
     })
   : null;
 
-const category = deriveCategory(entry.id, entry.data.title);
+const category = getPostCategory(entry);
 const dateText = formatDate(entry.data.date);
 const minutesRead = remarkPluginFrontmatter.minutesRead as string | undefined;
 const description = entry.data.seo?.description ?? '';
@@ -104,7 +105,7 @@ const description = entry.data.seo?.description ?? '';
       </header>
 
       <!-- Hero image -->
-      {entry.data.image && (
+      {showHero && entry.data.image && (
         <div class="cv-article-hero relative aspect-video overflow-hidden">
           <Image
             src={entry.data.image}

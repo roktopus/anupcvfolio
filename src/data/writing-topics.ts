@@ -3,5 +3,5 @@ export const writingTopicsItems = [
     'Software engineering and product thinking',
     'Real-world technology observations',
     'Music practice, covers, and guitar notes',
-    'Travel notes and personal reflections',
+    'Travel notes, science, and philosophy',
 ] as const;

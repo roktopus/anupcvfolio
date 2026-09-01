@@ -6,7 +6,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import Container from '@/components/Container.astro';
 import { DEFAULT_CONFIGURATION } from '@/lib/constants';
 import { formatDate } from '@/lib/utils';
-import { deriveCategory, extractYouTubeId, extractFirstYouTubeUrl } from '@/lib/post-meta';
+import { getPostCategory, extractYouTubeId, extractFirstYouTubeUrl } from '@/lib/post-meta';
 import SocialLinks from '@/components/ui/SocialLinks.astro';
 import PortfolioIcon from '@/components/ui/PortfolioIcon.astro';
 import { whatIBuild, impactMetrics, craftAndTools } from '@/data/portfolio';
@@ -104,7 +104,7 @@ const latestMeta: LatestPostMeta[] = await Promise.all(
         const ytUrl = extractFirstYouTubeUrl(mdx);
         const ytId = ytUrl ? extractYouTubeId(ytUrl) : null;
         const type: 'article' | 'video' = ytId ? 'video' : 'article';
-        const category = deriveCategory(post.id, post.data.title);
+        const category = getPostCategory(post);
 
         let thumbSrc: string | null = null;
         let thumbSrcSet: string | null = null;

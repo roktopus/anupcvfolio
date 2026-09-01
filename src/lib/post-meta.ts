@@ -1,17 +1,20 @@
 /**
  * Shared post metadata helpers.
- * Categories are derived from slug/title because posts do not carry a
- * category field in their frontmatter (content model intentionally unchanged).
  */
 
-export type Topic =
-    | 'Engineering'
-    | 'Product'
-    | 'XR / 3D Web'
-    | 'Music'
-    | 'Travel'
-    | 'Personal';
+export const POST_TOPICS = [
+    'Engineering',
+    'Product',
+    'XR / 3D Web',
+    'Music',
+    'Travel',
+    'Science',
+    'Philosophy',
+] as const;
 
+export type Topic = (typeof POST_TOPICS)[number];
+
+/** Fallback when a post has no explicit category (legacy content). */
 export function deriveCategory(id: string, title: string): Topic {
     const s = (id + ' ' + title).toLowerCase();
     if (/(cover|guitar|chord|music|record|munjya|ghar|hoshwalo|tum-hi-ho|pal-|aashiqui)/.test(s))
@@ -19,10 +22,20 @@ export function deriveCategory(id: string, title: string): Topic {
     if (/(travel|fort|tranquility|adventure|dhak|weekend|trip|trek)/.test(s)) return 'Travel';
     if (/(javascript|wordpress|astro|cloudflare|ninja|migration|deploy|frontend|backend)/.test(s))
         return 'Engineering';
-    if (/(xr|webxr|three\.js|babylon|webgl|spatial|3d|vr|ar)/.test(s)) return 'XR / 3D Web';
+    if (/(webxr|three\.js|babylon|webgl|spatial|\bxr\b|\b3d\b|\bvr\b|\bar\b)/.test(s))
+        return 'XR / 3D Web';
     if (/(product|saas|marketplace|platform)/.test(s)) return 'Product';
-    if (/(patriotism|india|personal|reflection|life)/.test(s)) return 'Personal';
-    return 'Personal';
+    if (/(astrobiology|abiogenesis|evolution|cosmos|fermi|kardashev|panspermia|origin of life)/.test(s))
+        return 'Science';
+    if (/(multiverse|dream|consciousness|philosophy|speculative|thought experiment)/.test(s))
+        return 'Philosophy';
+    return 'Philosophy';
+}
+
+export function getPostCategory(
+    post: { id: string; data: { title: string; category?: Topic } }
+): Topic {
+    return post.data.category ?? deriveCategory(post.id, post.data.title);
 }
 
 export function extractYouTubeId(rawUrl: string): string | null {

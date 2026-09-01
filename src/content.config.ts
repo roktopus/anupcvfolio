@@ -64,13 +64,25 @@ const talkCollection = defineCollection({
   }),
 });
 
+const postTopicSchema = z.enum([
+  'Engineering',
+  'Product',
+  'XR / 3D Web',
+  'Music',
+  'Travel',
+  'Science',
+  'Philosophy',
+]);
+
 const postCollection = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/posts' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),
       date: z.date(),
+      category: postTopicSchema,
       image: image().optional(),
+      hero: z.boolean().optional(),
       seo: seoSchema(image),
     }),
 });
