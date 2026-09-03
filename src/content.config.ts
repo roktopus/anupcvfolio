@@ -77,14 +77,47 @@ const postTopicSchema = z.enum([
 const postCollection = defineCollection({
   loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/posts' }),
   schema: ({ image }) =>
-    z.object({
-      title: z.string(),
-      date: z.date(),
-      category: postTopicSchema,
-      image: image().optional(),
-      hero: z.boolean().optional(),
-      seo: seoSchema(image),
-    }),
+    z
+      .object({
+        title: z.string(),
+        date: z.coerce.date().optional(),
+        category: postTopicSchema.optional(),
+        image: image().optional(),
+        hero: z.boolean().optional(),
+        seo: seoSchema(image).optional(),
+        // Alternate frontmatter keys (legacy / external posts)
+        pubDate: z.coerce.date().optional(),
+        heroImage: image().optional(),
+        tags: z.array(z.string()).optional(),
+        description: z.string().optional(),
+        author: z.string().optional(),
+        draft: z.boolean().optional(),
+      })
+      .transform((data) => {
+        const resolvedDate = data.date ?? data.pubDate;
+        if (!resolvedDate) {
+          throw new Error(
+            `Post "${data.title}" needs a \`date\` or \`pubDate\` field.`,
+          );
+        }
+        const resolvedImage = data.image ?? data.heroImage;
+        const resolvedSeo =
+          data.seo ??
+          ({
+            title: data.title,
+            description: data.description ?? '',
+            type: 'article',
+            keywords: data.tags?.join(', '),
+            image: resolvedImage,
+          } as any);
+
+        return {
+          ...data,
+          date: resolvedDate,
+          image: resolvedImage,
+          seo: resolvedSeo,
+        };
+      }),
 });
 
 const companyCollection = defineCollection({
