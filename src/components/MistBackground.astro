@@ -227,19 +227,71 @@ const { quiet = false } = Astro.props;
             '(prefers-reduced-motion: reduce)'
         ).matches;
 
-        // Glyph set: half-width katakana + digits + a few symbols.
-        const GLYPHS: string[] = [];
-        for (let c = 0xff66; c <= 0xff9d; c++) GLYPHS.push(String.fromCharCode(c));
-        for (const c of '0123456789ABCDEF{}[]<>/*=+-$') GLYPHS.push(c);
-        const randGlyph = () => GLYPHS[(Math.random() * GLYPHS.length) | 0];
+        // Each droplet draws letters from one Bhagavad Gita sloka.
+        const SLOKAS = [
+            'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥',
+            'मात्रास्पर्शास्तु कौन्तेय शीतोष्णसुखदुःखदाः। आगमापायिनोऽनित्यास्तांस्तितिक्षस्व भारत॥',
+            'न जायते म्रियते वा कदाचिन्नायं भूत्वा भविता वा न भूयः। अजो नित्यः शाश्वतोऽयं पुराणो न हन्यते हन्यमाने शरीरे॥',
+            'वासांसि जीर्णानि यथा विहाय नवानि गृह्णाति नरोऽपराणि। तथा शरीराणि विहाय जीर्णान्यन्यानि संयाति नवानि देही॥',
+            'जातस्य हि ध्रुवो मृत्युर्ध्रुवं जन्म मृतस्य च। तस्मादपरिहार्येऽर्थे न त्वं शोचितुमर्हसि॥',
+            'योगस्थः कुरु कर्माणि सङ्गं त्यक्त्वा धनञ्जय। सिद्ध्यसिद्ध्योः समो भूत्वा समत्वं योग उच्यते॥',
+            'बुद्धियुक्तो जहातीह उभे सुकृतदुष्कृते। तस्माद्योगाय युज्यस्व योगः कर्मसु कौशलम्॥',
+            'दुःखेष्वनुद्विग्नमनाः सुखेषु विगतस्पृहः। वीतरागभयक्रोधः स्थितधीर्मुनिरुच्यते॥',
+            'ध्यायतो विषयान्पुंसः सङ्गस्तेषूपजायते। सङ्गात्सञ्जायते कामः कामात्क्रोधोऽभिजायते॥',
+            'क्रोधाद्भवति सम्मोहः सम्मोहात्स्मृतिविभ्रमः। स्मृतिभ्रंशाद् बुद्धिनाशो बुद्धिनाशात्प्रणश्यति॥',
+            'तस्मादसक्तः सततं कार्यं कर्म समाचर। असक्तो ह्याचरन्कर्म परमाप्नोति पूरुषः॥',
+            'प्रकृतेः क्रियमाणानि गुणैः कर्माणि सर्वशः। अहङ्कारविमूढात्मा कर्ताहमिति मन्यते॥',
+            'यदा यदा हि धर्मस्य ग्लानिर्भवति भारत। अभ्युत्थानमधर्मस्य तदात्मानं सृजाम्यहम्॥',
+            'परित्राणाय साधूनां विनाशाय च दुष्कृताम्। धर्मसंस्थापनार्थाय सम्भवामि युगे युगे॥',
+            'कर्मण्यकर्म यः पश्येदकर्मणि च कर्म यः। स बुद्धिमान्मनुष्येषु स युक्तः कृत्स्नकर्मकृत्॥',
+            'ब्रह्मण्याधाय कर्माणि सङ्गं त्यक्त्वा करोति यः। लिप्यते न स पापेन पद्मपत्रमिवाम्भसा॥',
+            'उद्धरेदात्मनात्मानं नात्मानमवसादयेत्। आत्मैव ह्यात्मनो बन्धुरात्मैव रिपुरात्मनः॥',
+            'यतो यतो निश्चरति मनश्चञ्चलमस्थिरम्। ततस्ततो नियम्यैतदात्मन्येव वशं नयेत्॥',
+            'मत्तः परतरं नान्यत्किञ्चिदस्ति धनञ्जय। मयि सर्वमिदं प्रोतं सूत्रे मणिगणा इव॥',
+            'बहूनां जन्मनामन्ते ज्ञानवान्मां प्रपद्यते। वासुदेवः सर्वमिति स महात्मा सुदुर्लभः॥',
+            'अनन्याश्चिन्तयन्तो मां ये जनाः पर्युपासते। तेषां नित्याभियुक्तानां योगक्षेमं वहाम्यहम्॥',
+            'पत्रं पुष्पं फलं तोयं यो मे भक्त्या प्रयच्छति। तदहं भक्त्युपहृतमश्नामि प्रयतात्मनः॥',
+            'यत्करोषि यदश्नासि यज्जुहोषि ददासि यत्। यत्तपस्यसि कौन्तेय तत्कुरुष्व मदर्पणम्॥',
+            'मन्मना भव मद्भक्तो मद्याजी मां नमस्कुरु। मामेवैष्यसि युक्त्वैवमात्मानं मत्परायणः॥',
+            'अहमात्मा गुडाकेश सर्वभूताशयस्थितः। अहमादिश्च मध्यं च भूतानामन्त एव च॥',
+            'कालोऽस्मि लोकक्षयकृत्प्रवृद्धो लोकान्समाहर्तुमिह प्रवृत्तः॥',
+            'अद्वेष्टा सर्वभूतानां मैत्रः करुण एव च। निर्ममो निरहङ्कारः समदुःखसुखः क्षमी॥',
+            'सर्वस्य चाहं हृदि सन्निविष्टो मत्तः स्मृतिर्ज्ञानमपोहनं च॥',
+            'मन्मना भव मद्भक्तो मद्याजी मां नमस्कुरु। मामेवैष्यसि सत्यं ते प्रतिजाने प्रियोऽसि मे॥',
+            'सर्वधर्मान्परित्यज्य मामेकं शरणं व्रज। अहं त्वा सर्वपापेभ्यो मोक्षयिष्यामि मा शुचः॥',
+        ];
+        // Full aksaras (conjuncts, matras, visarga, anusvara) — not stripped Hindi letters.
+        const aksaraSegmenter = new Intl.Segmenter('sa', {
+            granularity: 'grapheme',
+        });
+        const lettersFromSloka = (sloka: string) => {
+            const letters: string[] = [];
+            for (const { segment } of aksaraSegmenter.segment(sloka)) {
+                if (/[।॥\s]/.test(segment)) continue;
+                if (/\p{Script=Devanagari}/u.test(segment)) letters.push(segment);
+            }
+            return letters;
+        };
+        const SLOKA_LETTERS = SLOKAS.map(lettersFromSloka);
+        const randGlyph = (letters: string[]) =>
+            letters[(Math.random() * letters.length) | 0];
 
         const FONT_SIZE = 16;
-        const TRAIL = 14; // glyphs per falling streak
-        const FRAME_MS = 55; // ~18fps, calm rain
+        const COL_PITCH = FONT_SIZE * 3; // 48px between streams
+        const TRAIL = 12; // glyphs per falling streak
+        const MIN_Y_SEP = TRAIL + 6;
+        const FRAME_MS = 61; // was 55; 10% slower
+        const FONT = `${FONT_SIZE}px "Devanagari MT", "Sanskrit Text", "ITF Devanagari", "Noto Serif Devanagari", "Shobhika", ui-monospace, monospace`;
         const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
 
-        let columns = 0;
-        let drops: { y: number; speed: number; skip: number; head: string }[] = [];
+        let drops: {
+            x: number;
+            y: number;
+            speed: number;
+            skip: number;
+            head: string;
+            letters: string[];
+        }[] = [];
         let viewW = 0;
         let viewH = 0;
         let accent = '#f97316';
@@ -274,26 +326,47 @@ const { quiet = false } = Astro.props;
             canvas.style.width = viewW + 'px';
             canvas.style.height = viewH + 'px';
             ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-            columns = Math.ceil(viewW / FONT_SIZE);
-            drops = new Array(columns).fill(0).map(() => ({
-                y: -Math.floor(Math.random() * (viewH / FONT_SIZE)),
-                speed: 0.6 + Math.random() * 0.8,
-                skip: Math.floor(Math.random() * 6),
-                head: randGlyph(),
-            }));
+            const count = Math.max(1, Math.floor(viewW / COL_PITCH));
+            drops = new Array(count).fill(0).map((_, i) => {
+                const letters = SLOKA_LETTERS[i % SLOKA_LETTERS.length];
+                return {
+                    x: i * COL_PITCH + (COL_PITCH - FONT_SIZE) / 2,
+                    y:
+                        -Math.floor(Math.random() * (viewH / FONT_SIZE)) -
+                        (i % 3) * MIN_Y_SEP,
+                    speed: 0.6 + Math.random() * 0.8,
+                    skip: Math.floor(Math.random() * 6),
+                    head: randGlyph(letters),
+                    letters,
+                };
+            });
+        }
+
+        function resetDrop(i: number) {
+            const drop = drops[i];
+            drop.y = -Math.floor(Math.random() * 28) - 8 - (i % 3) * MIN_Y_SEP;
+            drop.speed = 0.6 + Math.random() * 0.8;
+            const prev = drops[i - 1];
+            const next = drops[i + 1];
+            if (
+                (prev && Math.abs(drop.y - prev.y) < MIN_Y_SEP) ||
+                (next && Math.abs(drop.y - next.y) < MIN_Y_SEP)
+            ) {
+                drop.y -= MIN_Y_SEP;
+            }
         }
 
         function draw() {
             ctx.clearRect(0, 0, viewW, viewH);
-            ctx.font = `${FONT_SIZE}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+            ctx.font = FONT;
             ctx.textBaseline = 'top';
 
-            for (let i = 0; i < columns; i++) {
+            for (let i = 0; i < drops.length; i++) {
                 const drop = drops[i];
-                const x = i * FONT_SIZE;
+                const x = drop.x;
 
                 // Occasionally flicker the head glyph.
-                if (Math.random() < 0.08) drop.head = randGlyph();
+                if (Math.random() < 0.08) drop.head = randGlyph(drop.letters);
 
                 for (let k = 0; k < TRAIL; k++) {
                     const gy = (drop.y - k) * FONT_SIZE;
@@ -307,7 +380,7 @@ const { quiet = false } = Astro.props;
                     } else {
                         ctx.fillStyle = accent;
                         ctx.globalAlpha = alpha;
-                        ctx.fillText(randGlyph(), x, gy);
+                        ctx.fillText(randGlyph(drop.letters), x, gy);
                     }
                 }
                 ctx.globalAlpha = 1;
@@ -319,8 +392,7 @@ const { quiet = false } = Astro.props;
                     drop.skip = 0;
                 }
                 if (drop.y - TRAIL > viewH / FONT_SIZE) {
-                    drop.y = -Math.floor(Math.random() * 20);
-                    drop.speed = 0.6 + Math.random() * 0.8;
+                    resetDrop(i);
                 }
             }
         }
@@ -328,16 +400,15 @@ const { quiet = false } = Astro.props;
         // Static single frame for reduced-motion users.
         function drawStatic() {
             ctx.clearRect(0, 0, viewW, viewH);
-            ctx.font = `${FONT_SIZE}px ui-monospace, "SF Mono", Menlo, Consolas, monospace`;
+            ctx.font = FONT;
             ctx.textBaseline = 'top';
-            for (let i = 0; i < columns; i++) {
-                const x = i * FONT_SIZE;
+            for (const drop of drops) {
                 const rows = Math.floor(viewH / FONT_SIZE);
                 // Sparse, random scatter — no motion.
-                for (let r = 0; r < rows; r += 6) {
+                for (let r = 0; r < rows; r += 10) {
                     ctx.fillStyle = accent;
                     ctx.globalAlpha = 0.12 + Math.random() * 0.12;
-                    ctx.fillText(randGlyph(), x, r * FONT_SIZE);
+                    ctx.fillText(randGlyph(drop.letters), drop.x, r * FONT_SIZE);
                 }
             }
             ctx.globalAlpha = 1;
