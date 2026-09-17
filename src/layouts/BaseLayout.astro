@@ -8,7 +8,7 @@ import MistBackground from '@/components/MistBackground.astro';
 
 interface Props {
     seo?: Seo;
-    /** Pause matrix rain / soften mist for long-form reading pages. */
+    /** Hide the 3D sloka field / soften mist for long-form reading pages. */
     quietBackground?: boolean;
 }
 
@@ -22,9 +22,9 @@ const { seo, quietBackground = false } = Astro.props;
     <body class="text-foreground pb-12">
         <MistBackground quiet={quietBackground} />
         <Header />
-        <main class="pt-24 relative z-10">
+        <main class="pt-24 relative z-10 isolate transform-gpu">
             <slot />
         </main>
-        <Footer class="relative z-10" />
+        <Footer class="relative z-10 transform-gpu" />
     </body>
 </html>

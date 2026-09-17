@@ -1,14 +1,19 @@
 ---
-// Background: soft mist + Matrix-style code rain (replaces blinking stars).
-// Rain is canvas-based, throttled, paused when the tab is hidden, and
-// respects prefers-reduced-motion. Themed with the orange accent.
+// Background: soft mist + whole Gita slokas inscribed on a 3D rotating ring.
+// CSS rotateY on a compositor layer (LOTR-style orbiting script).
+// Desktop-only, paused when the tab is hidden, respects prefers-reduced-motion.
 interface Props {
-    /** Hide matrix rain and soften mist (article reading mode). */
+    /** Hide the 3D sloka field and soften mist (article reading mode). */
     quiet?: boolean;
 }
 
 const { quiet = false } = Astro.props;
 ---
+
+<link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@600;700&display=swap"
+/>
 
 <!-- Scrolls with page: absolute fill of body (see global.css body position) -->
 <div
@@ -17,9 +22,6 @@ const { quiet = false } = Astro.props;
     aria-hidden="true"
 >
     <div class="stage"></div>
-
-    <!-- Matrix code rain (fixed to viewport for steady ambient effect) -->
-    {!quiet && <canvas class="matrix-rain"></canvas>}
 
     <!-- Mist particles -->
     <div class="mist">
@@ -31,6 +33,14 @@ const { quiet = false } = Astro.props;
         <span class="particle layer2"></span>
     </div>
 </div>
+
+{
+    !quiet && (
+        <div class="rune-space">
+            <div class="rune-world"></div>
+        </div>
+    )
+}
 
 <style>
     /* Theme variables are defined on :root/.dark to avoid first-paint mismatch */
@@ -72,34 +82,81 @@ const { quiet = false } = Astro.props;
         z-index: 1;
     }
 
-    /* Matrix rain — fixed to viewport so it stays ambient while scrolling.
-       Sits above the gradient/mist but below main content (root is z-0).
-       Only on desktop/tablet (>=768px); mobile gets the static gradient. */
-    .matrix-rain {
+    /* Own compositor layer, not inside the scrolling page shell. */
+    .rune-space {
         position: fixed;
         inset: 0;
-        width: 100vw;
-        height: 100vh;
         z-index: 3;
         pointer-events: none;
-        opacity: 0.9;
+        perspective: 2600px;
+        perspective-origin: 50% 50%;
+        overflow: hidden;
+        isolation: isolate;
+        contain: layout style;
+        transform: translateZ(0);
+        backface-visibility: hidden;
     }
-    :global(html:not(.dark)) .matrix-rain {
-        opacity: 0.55;
+    .rune-world {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        transform-origin: 50% 50%;
+        will-change: transform;
+        animation: stotra-spin 42s linear infinite;
+        animation-play-state: running;
     }
+    @keyframes stotra-spin {
+        from {
+            transform: rotateY(0deg);
+        }
+        to {
+            transform: rotateY(-360deg);
+        }
+    }
+    /* JS-created spans are outside Astro's scoped attribute; keep them global. */
+    :global(.rune) {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        margin: 0;
+        color: var(--accent);
+        font-family:
+            'Noto Serif Devanagari', 'Devanagari MT', 'Sanskrit Text',
+            'ITF Devanagari', 'Shobhika', 'Noto Sans Devanagari', serif;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        pointer-events: none;
+        transform-origin: left center;
+        -webkit-backface-visibility: hidden;
+        backface-visibility: hidden;
+        text-shadow:
+            0 0 10px var(--accent),
+            0 0 28px color-mix(in oklab, var(--accent) 55%, transparent);
+    }
+    :global(html:not(.dark)) .rune-space {
+        opacity: 0.72;
+    }
+
     @media (prefers-reduced-motion: reduce) {
-        .matrix-rain {
-            opacity: 0.35;
+        .rune-space {
+            opacity: 0.4;
+        }
+        .rune-world {
+            animation: none;
+        }
+        .particle {
+            animation: none;
         }
     }
     @media (max-width: 767px) {
-        .matrix-rain,
+        .rune-space,
         .mist {
             display: none;
         }
     }
 
-    /* Article reading mode: no rain, quieter mist over static gradient. */
+    /* Article reading mode: no runes, quieter mist over static gradient. */
     .mist-bg-root--quiet .mist {
         opacity: 0.35;
     }
@@ -111,9 +168,9 @@ const { quiet = false } = Astro.props;
         opacity: 0.08;
     }
 
-    /* Mist layer */
+    /* Viewport-fixed so huge blurs are not re-composited on every scroll. */
     .mist {
-        position: absolute;
+        position: fixed;
         inset: 0;
         pointer-events: none;
         z-index: 2;
@@ -151,8 +208,11 @@ const { quiet = false } = Astro.props;
         animation: float linear infinite;
         animation-direction: alternate;
         opacity: 0.26;
-        will-change: transform;
         contain: paint;
+    }
+
+    :global(html.is-scrolling) .particle {
+        animation-play-state: paused;
     }
     .particle.layer2 {
         width: 56vmax;
@@ -175,15 +235,11 @@ const { quiet = false } = Astro.props;
                 scale(var(--sx2, 1.2), var(--sy2, 1.14));
         }
     }
-
-    @media (prefers-reduced-motion: reduce) {
-        .particle {
-            animation: none;
-        }
-    }
 </style>
 
 <script>
+    import { GITA_SLOKAS } from '@/data/gita-slokas';
+
     // --------------------------
     // MIST PARTICLE SETUP
     // --------------------------
@@ -203,274 +259,360 @@ const { quiet = false } = Astro.props;
         element.style.setProperty('--sy1', rand(0.9, 1.05).toString());
         element.style.setProperty('--sx2', rand(1.05, 1.2).toString());
         element.style.setProperty('--sy2', rand(1.05, 1.2).toString());
-        /* Shorter cycle = faster drifting smoke */
         element.style.animationDuration = rand(28, 42) + 's';
         element.style.animationDelay = -rand(0, 22) + 's';
     });
 
     // --------------------------
-    // MATRIX CODE RAIN (desktop / tablet only)
+    // 3D SLOKA FIELD (desktop / tablet only)
     // --------------------------
     const DESKTOP_QUERY = '(min-width: 768px)';
+    const aksaraSegmenter = new Intl.Segmenter('sa', {
+        granularity: 'grapheme',
+    });
 
-    function initMatrixRain() {
+    function graphemesOf(text: string): string[] {
+        return [...aksaraSegmenter.segment(text)].map(({ segment }) => segment);
+    }
+
+    /** Keep virama conjuncts and matras on one aksara so they are not split apart. */
+    function aksarasOf(text: string): string[] {
+        const raw = graphemesOf(text);
+        const out: string[] = [];
+        const combining = /^[\u093A-\u094F\u0951-\u0957\u0962\u0963\u094D]/u;
+        for (const glyph of raw) {
+            if (
+                out.length &&
+                (out[out.length - 1].endsWith('\u094d') || combining.test(glyph))
+            ) {
+                out[out.length - 1] += glyph;
+            } else {
+                out.push(glyph);
+            }
+        }
+        return out;
+    }
+
+    function wrapSloka(sloka: string): string {
+        const body = sloka.replace(/^[।॥\s]+|[।॥\s]+$/g, '').trim();
+        return `॥ ${body} ॥`;
+    }
+
+    function remToPx(size: string): number {
+        const value = parseFloat(size);
+        if (size.endsWith('rem')) return value * 16;
+        return value;
+    }
+
+    function measureAksara(
+        probe: HTMLElement,
+        glyph: string,
+        size: string
+    ): { glyph: string; isSpace: boolean; width: number } {
+        const isSpace = /^\s+$/.test(glyph);
+        probe.style.fontSize = size;
+        probe.textContent = isSpace ? '\u00A0' : glyph;
+        return {
+            glyph,
+            isSpace,
+            width: Math.max(probe.getBoundingClientRect().width, 8),
+        };
+    }
+
+    function placeInscription(
+        world: HTMLElement,
+        probe: HTMLElement,
+        line: string,
+        opts: {
+            radius: number;
+            y: number;
+            size: string;
+            opacity: number;
+            startAngle: number;
+        }
+    ) {
+        const glyphs = aksarasOf(line);
+        if (!glyphs.length) return;
+        const degPerPx = 180 / (Math.PI * opts.radius);
+        const gap = remToPx(opts.size) * 0.04;
+        const measured = glyphs.map((glyph) => {
+            const { isSpace, width } = measureAksara(probe, glyph, opts.size);
+            return {
+                glyph,
+                isSpace,
+                step: (width + gap) * degPerPx,
+            };
+        });
+        const total = measured.reduce((sum, item) => sum + item.step, 0);
+        let angle = opts.startAngle - total / 2;
+        for (const { glyph, isSpace, step } of measured) {
+            if (!isSpace) {
+                const el = document.createElement('span');
+                el.className = 'rune';
+                el.textContent = glyph;
+                el.style.position = 'absolute';
+                el.style.left = '50%';
+                el.style.top = '50%';
+                el.style.fontSize = opts.size;
+                el.style.opacity = String(opts.opacity);
+                el.style.transformOrigin = 'left center';
+                el.dataset.angle = String(angle);
+                el.style.transform = `translateY(-50%) rotateY(${angle}deg) translateZ(${opts.radius}px)`;
+                world.appendChild(el);
+            }
+            angle += step;
+        }
+    }
+
+    function placeSloka(
+        world: HTMLElement,
+        probe: HTMLElement,
+        sloka: string,
+        opts: {
+            radius: number;
+            size: string;
+            opacity: number;
+            startAngle: number;
+        }
+    ) {
+        placeInscription(world, probe, wrapSloka(sloka), {
+            radius: opts.radius,
+            y: 0,
+            size: opts.size,
+            opacity: opts.opacity,
+            startAngle: opts.startAngle,
+        });
+    }
+
+    function initRuneField() {
         if (document.querySelector('.mist-bg-root--quiet')) return;
-        const canvas = document.querySelector<HTMLCanvasElement>('.matrix-rain');
-        if (!canvas) return;
+        const space = document.querySelector<HTMLElement>('.rune-space');
+        const worldEl = document.querySelector<HTMLElement>('.rune-world');
+        if (!space || !worldEl) return;
         if (!window.matchMedia(DESKTOP_QUERY).matches) return;
-        if (canvas.dataset.bound === 'true') return;
-        canvas.dataset.bound = 'true';
-        const ctx = canvas.getContext('2d', { alpha: true });
-        if (!ctx) return;
+        if (space.dataset.bound === 'true') return;
+        space.dataset.bound = 'true';
 
+        const world: HTMLElement = worldEl;
+        const host: HTMLElement = space;
         const reduceMotion = window.matchMedia(
             '(prefers-reduced-motion: reduce)'
         ).matches;
+        if (!GITA_SLOKAS.length) return;
 
-        // Each droplet draws letters from one Bhagavad Gita sloka.
-        const SLOKAS = [
-            'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥',
-            'मात्रास्पर्शास्तु कौन्तेय शीतोष्णसुखदुःखदाः। आगमापायिनोऽनित्यास्तांस्तितिक्षस्व भारत॥',
-            'न जायते म्रियते वा कदाचिन्नायं भूत्वा भविता वा न भूयः। अजो नित्यः शाश्वतोऽयं पुराणो न हन्यते हन्यमाने शरीरे॥',
-            'वासांसि जीर्णानि यथा विहाय नवानि गृह्णाति नरोऽपराणि। तथा शरीराणि विहाय जीर्णान्यन्यानि संयाति नवानि देही॥',
-            'जातस्य हि ध्रुवो मृत्युर्ध्रुवं जन्म मृतस्य च। तस्मादपरिहार्येऽर्थे न त्वं शोचितुमर्हसि॥',
-            'योगस्थः कुरु कर्माणि सङ्गं त्यक्त्वा धनञ्जय। सिद्ध्यसिद्ध्योः समो भूत्वा समत्वं योग उच्यते॥',
-            'बुद्धियुक्तो जहातीह उभे सुकृतदुष्कृते। तस्माद्योगाय युज्यस्व योगः कर्मसु कौशलम्॥',
-            'दुःखेष्वनुद्विग्नमनाः सुखेषु विगतस्पृहः। वीतरागभयक्रोधः स्थितधीर्मुनिरुच्यते॥',
-            'ध्यायतो विषयान्पुंसः सङ्गस्तेषूपजायते। सङ्गात्सञ्जायते कामः कामात्क्रोधोऽभिजायते॥',
-            'क्रोधाद्भवति सम्मोहः सम्मोहात्स्मृतिविभ्रमः। स्मृतिभ्रंशाद् बुद्धिनाशो बुद्धिनाशात्प्रणश्यति॥',
-            'तस्मादसक्तः सततं कार्यं कर्म समाचर। असक्तो ह्याचरन्कर्म परमाप्नोति पूरुषः॥',
-            'प्रकृतेः क्रियमाणानि गुणैः कर्माणि सर्वशः। अहङ्कारविमूढात्मा कर्ताहमिति मन्यते॥',
-            'यदा यदा हि धर्मस्य ग्लानिर्भवति भारत। अभ्युत्थानमधर्मस्य तदात्मानं सृजाम्यहम्॥',
-            'परित्राणाय साधूनां विनाशाय च दुष्कृताम्। धर्मसंस्थापनार्थाय सम्भवामि युगे युगे॥',
-            'कर्मण्यकर्म यः पश्येदकर्मणि च कर्म यः। स बुद्धिमान्मनुष्येषु स युक्तः कृत्स्नकर्मकृत्॥',
-            'ब्रह्मण्याधाय कर्माणि सङ्गं त्यक्त्वा करोति यः। लिप्यते न स पापेन पद्मपत्रमिवाम्भसा॥',
-            'उद्धरेदात्मनात्मानं नात्मानमवसादयेत्। आत्मैव ह्यात्मनो बन्धुरात्मैव रिपुरात्मनः॥',
-            'यतो यतो निश्चरति मनश्चञ्चलमस्थिरम्। ततस्ततो नियम्यैतदात्मन्येव वशं नयेत्॥',
-            'मत्तः परतरं नान्यत्किञ्चिदस्ति धनञ्जय। मयि सर्वमिदं प्रोतं सूत्रे मणिगणा इव॥',
-            'बहूनां जन्मनामन्ते ज्ञानवान्मां प्रपद्यते। वासुदेवः सर्वमिति स महात्मा सुदुर्लभः॥',
-            'अनन्याश्चिन्तयन्तो मां ये जनाः पर्युपासते। तेषां नित्याभियुक्तानां योगक्षेमं वहाम्यहम्॥',
-            'पत्रं पुष्पं फलं तोयं यो मे भक्त्या प्रयच्छति। तदहं भक्त्युपहृतमश्नामि प्रयतात्मनः॥',
-            'यत्करोषि यदश्नासि यज्जुहोषि ददासि यत्। यत्तपस्यसि कौन्तेय तत्कुरुष्व मदर्पणम्॥',
-            'मन्मना भव मद्भक्तो मद्याजी मां नमस्कुरु। मामेवैष्यसि युक्त्वैवमात्मानं मत्परायणः॥',
-            'अहमात्मा गुडाकेश सर्वभूताशयस्थितः। अहमादिश्च मध्यं च भूतानामन्त एव च॥',
-            'कालोऽस्मि लोकक्षयकृत्प्रवृद्धो लोकान्समाहर्तुमिह प्रवृत्तः॥',
-            'अद्वेष्टा सर्वभूतानां मैत्रः करुण एव च। निर्ममो निरहङ्कारः समदुःखसुखः क्षमी॥',
-            'सर्वस्य चाहं हृदि सन्निविष्टो मत्तः स्मृतिर्ज्ञानमपोहनं च॥',
-            'मन्मना भव मद्भक्तो मद्याजी मां नमस्कुरु। मामेवैष्यसि सत्यं ते प्रतिजाने प्रियोऽसि मे॥',
-            'सर्वधर्मान्परित्यज्य मामेकं शरणं व्रज। अहं त्वा सर्वपापेभ्यो मोक्षयिष्यामि मा शुचः॥',
-        ];
-        // Full aksaras (conjuncts, matras, visarga, anusvara) — not stripped Hindi letters.
-        const aksaraSegmenter = new Intl.Segmenter('sa', {
-            granularity: 'grapheme',
-        });
-        const lettersFromSloka = (sloka: string) => {
-            const letters: string[] = [];
-            for (const { segment } of aksaraSegmenter.segment(sloka)) {
-                if (/[।॥\s]/.test(segment)) continue;
-                if (/\p{Script=Devanagari}/u.test(segment)) letters.push(segment);
-            }
-            return letters;
-        };
-        const SLOKA_LETTERS = SLOKAS.map(lettersFromSloka);
-        const randGlyph = (letters: string[]) =>
-            letters[(Math.random() * letters.length) | 0];
+        type Slot = { id: number; startAngle: number; armed: boolean };
+        let running = false;
+        let scrolling = false;
+        let scrollEnd: number | undefined;
+        let slotTimer: number | undefined;
+        let slokaCursor = 0;
+        let slots: Slot[] = [];
+        let slotSeq = 0;
+        const size = '6.7rem';
 
-        const FONT_SIZE = 16;
-        const COL_PITCH = FONT_SIZE * 3; // 48px between streams
-        const TRAIL = 12; // glyphs per falling streak
-        const MIN_Y_SEP = TRAIL + 6;
-        const FRAME_MS = 61; // was 55; 10% slower
-        const FONT = `${FONT_SIZE}px "Devanagari MT", "Sanskrit Text", "ITF Devanagari", "Noto Serif Devanagari", "Shobhika", ui-monospace, monospace`;
-        const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
-
-        let drops: {
-            x: number;
-            y: number;
-            speed: number;
-            skip: number;
-            head: string;
-            letters: string[];
-        }[] = [];
-        let viewW = 0;
-        let viewH = 0;
-        let accent = '#f97316';
-        let accentSoft = 'rgba(249,115,22,0.18)';
-        let baseAlpha = 0.55;
-        let headAlpha = 0.95;
-
-        function readTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const css = getComputedStyle(document.documentElement);
-            const a = css.getPropertyValue('--accent').trim() || (isDark ? '#ff8a3d' : '#f97316');
-            accent = a;
-            // Build a soft translucent variant for the tail.
-            const hex = a.replace('#', '');
-            if (hex.length === 6) {
-                const r = parseInt(hex.slice(0, 2), 16);
-                const g = parseInt(hex.slice(2, 4), 16);
-                const b = parseInt(hex.slice(4, 6), 16);
-                accentSoft = `rgba(${r},${g},${b},0.16)`;
-            } else {
-                accentSoft = isDark ? 'rgba(255,138,61,0.16)' : 'rgba(249,115,22,0.16)';
-            }
-            baseAlpha = isDark ? 0.55 : 0.5;
-            headAlpha = isDark ? 0.95 : 0.8;
+        function nextSloka(): string {
+            const sloka = GITA_SLOKAS[slokaCursor % GITA_SLOKAS.length];
+            slokaCursor++;
+            return sloka;
         }
 
-        function resize() {
-            viewW = window.innerWidth;
-            viewH = window.innerHeight;
-            canvas.width = Math.floor(viewW * DPR);
-            canvas.height = Math.floor(viewH * DPR);
-            canvas.style.width = viewW + 'px';
-            canvas.style.height = viewH + 'px';
-            ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-            const count = Math.max(1, Math.floor(viewW / COL_PITCH));
-            drops = new Array(count).fill(0).map((_, i) => {
-                const letters = SLOKA_LETTERS[i % SLOKA_LETTERS.length];
-                return {
-                    x: i * COL_PITCH + (COL_PITCH - FONT_SIZE) / 2,
-                    y:
-                        -Math.floor(Math.random() * (viewH / FONT_SIZE)) -
-                        (i % 3) * MIN_Y_SEP,
-                    speed: 0.6 + Math.random() * 0.8,
-                    skip: Math.floor(Math.random() * 6),
-                    head: randGlyph(letters),
-                    letters,
-                };
+        function makeProbe(): HTMLElement {
+            const probe = document.createElement('span');
+            probe.className = 'rune';
+            probe.style.position = 'absolute';
+            probe.style.left = '-9999px';
+            probe.style.top = '0';
+            probe.style.visibility = 'hidden';
+            probe.style.pointerEvents = 'none';
+            host.appendChild(probe);
+            return probe;
+        }
+
+        const persistentProbe = makeProbe();
+
+        function slokaArcDeg(sloka: string, radius: number): number {
+            const degPerPx = 180 / (Math.PI * radius);
+            const gap = remToPx(size) * 0.04;
+            let linear = remToPx(size) * 1.1;
+            for (const glyph of aksarasOf(wrapSloka(sloka))) {
+                linear +=
+                    measureAksara(persistentProbe, glyph, size).width + gap;
+            }
+            return linear * degPerPx;
+        }
+
+        function tagNewRunes(id: number, beforeCount: number) {
+            [...world.children].slice(beforeCount).forEach((node) => {
+                (node as HTMLElement).dataset.slot = String(id);
             });
         }
 
-        function resetDrop(i: number) {
-            const drop = drops[i];
-            drop.y = -Math.floor(Math.random() * 28) - 8 - (i % 3) * MIN_Y_SEP;
-            drop.speed = 0.6 + Math.random() * 0.8;
-            const prev = drops[i - 1];
-            const next = drops[i + 1];
-            if (
-                (prev && Math.abs(drop.y - prev.y) < MIN_Y_SEP) ||
-                (next && Math.abs(drop.y - next.y) < MIN_Y_SEP)
-            ) {
-                drop.y -= MIN_Y_SEP;
+        function removeSlot(id: number) {
+            world
+                .querySelectorAll(`.rune[data-slot="${id}"]`)
+                .forEach((el) => el.remove());
+        }
+
+        function addSlokaAt(
+            startAngle: number,
+            sloka: string,
+            radius: number,
+            id: number
+        ) {
+            const before = world.childElementCount;
+            placeSloka(world, persistentProbe, sloka, {
+                radius,
+                size,
+                opacity: 0.96,
+                startAngle,
+            });
+            tagNewRunes(id, before);
+        }
+
+        function build() {
+            world.replaceChildren();
+            slots = [];
+            slotSeq = 0;
+            slokaCursor = 0;
+            persistentProbe.style.fontSize = size;
+            let linear = 0;
+            const gap = remToPx(size) * 0.04;
+            for (const glyph of aksarasOf(wrapSloka(GITA_SLOKAS[0]))) {
+                linear +=
+                    measureAksara(persistentProbe, glyph, size).width + gap;
+            }
+            const maxArcRad = (110 * Math.PI) / 180;
+            const radius = Math.max(
+                window.innerWidth * 0.78,
+                linear / maxArcRad,
+                820
+            );
+            host.style.perspective = `${Math.round(radius * 1.7)}px`;
+            world.dataset.radius = String(radius);
+
+            let cursor = 0;
+            let guard = 0;
+            while (cursor < 360 && guard < GITA_SLOKAS.length) {
+                const sloka = nextSloka();
+                const arc = slokaArcDeg(sloka, radius);
+                if (cursor > 0 && cursor + arc > 365) break;
+                const startAngle = cursor + arc / 2;
+                const id = slotSeq++;
+                addSlokaAt(startAngle, sloka, radius, id);
+                slots.push({ id, startAngle, armed: true });
+                cursor += arc;
+                guard++;
             }
         }
 
-        function draw() {
-            ctx.clearRect(0, 0, viewW, viewH);
-            ctx.font = FONT;
-            ctx.textBaseline = 'top';
+        function refreshHiddenSlot(slot: Slot) {
+            const radius = Number(world.dataset.radius);
+            if (!Number.isFinite(radius)) return;
+            removeSlot(slot.id);
+            addSlokaAt(slot.startAngle, nextSloka(), radius, slot.id);
+        }
 
-            for (let i = 0; i < drops.length; i++) {
-                const drop = drops[i];
-                const x = drop.x;
+        function wrap180(deg: number) {
+            return ((((deg + 180) % 360) + 360) % 360) - 180;
+        }
 
-                // Occasionally flicker the head glyph.
-                if (Math.random() < 0.08) drop.head = randGlyph(drop.letters);
+        const SPIN_MS = 42_000;
 
-                for (let k = 0; k < TRAIL; k++) {
-                    const gy = (drop.y - k) * FONT_SIZE;
-                    if (gy < -FONT_SIZE || gy > viewH) continue;
-                    const t = k / TRAIL;
-                    const alpha = (1 - t) * baseAlpha;
-                    if (k === 0) {
-                        ctx.fillStyle = accent;
-                        ctx.globalAlpha = headAlpha;
-                        ctx.fillText(drop.head, x, gy);
-                    } else {
-                        ctx.fillStyle = accent;
-                        ctx.globalAlpha = alpha;
-                        ctx.fillText(randGlyph(drop.letters), x, gy);
+        function worldRotateY(): number {
+            const anim = world.getAnimations()[0];
+            const t = Number(anim?.currentTime ?? 0);
+            if (!Number.isFinite(t)) return 0;
+            return -((t % SPIN_MS) / SPIN_MS) * 360;
+        }
+
+        function tickSlots() {
+            if (scrolling || document.hidden || reduceMotion) return;
+            const rot = worldRotateY();
+            for (const slot of slots) {
+                const facing = wrap180(slot.startAngle + rot);
+                if (Math.abs(facing) > 110) {
+                    if (slot.armed) {
+                        slot.armed = false;
+                        refreshHiddenSlot(slot);
                     }
-                }
-                ctx.globalAlpha = 1;
-
-                // Advance this column.
-                drop.skip++;
-                if (drop.skip >= (1 / drop.speed) | 0) {
-                    drop.y += 1;
-                    drop.skip = 0;
-                }
-                if (drop.y - TRAIL > viewH / FONT_SIZE) {
-                    resetDrop(i);
+                } else if (Math.abs(facing) < 50) {
+                    slot.armed = true;
                 }
             }
         }
 
-        // Static single frame for reduced-motion users.
-        function drawStatic() {
-            ctx.clearRect(0, 0, viewW, viewH);
-            ctx.font = FONT;
-            ctx.textBaseline = 'top';
-            for (const drop of drops) {
-                const rows = Math.floor(viewH / FONT_SIZE);
-                // Sparse, random scatter — no motion.
-                for (let r = 0; r < rows; r += 10) {
-                    ctx.fillStyle = accent;
-                    ctx.globalAlpha = 0.12 + Math.random() * 0.12;
-                    ctx.fillText(randGlyph(drop.letters), drop.x, r * FONT_SIZE);
-                }
-            }
-            ctx.globalAlpha = 1;
-        }
-
-        let rafId = 0;
-        let last = 0;
-        let running = false;
-
-        function loop(ts: number) {
-            if (!running) return;
-            if (document.hidden) {
-                rafId = requestAnimationFrame(loop);
-                return;
-            }
-            if (ts - last >= FRAME_MS) {
-                draw();
-                last = ts;
-            }
-            rafId = requestAnimationFrame(loop);
-        }
-
-        function start() {
-            if (running) return;
+        function startSpin() {
+            if (running || reduceMotion) return;
             running = true;
-            last = performance.now();
-            rafId = requestAnimationFrame(loop);
+            world.style.animationPlayState = 'running';
+            if (!slotTimer) {
+                slotTimer = window.setInterval(tickSlots, 1200);
+            }
         }
-        function stop() {
+
+        function stopSpin() {
             running = false;
-            if (rafId) cancelAnimationFrame(rafId);
-            rafId = 0;
+            world.style.animationPlayState = 'paused';
+            if (slotTimer) {
+                window.clearInterval(slotTimer);
+                slotTimer = undefined;
+            }
         }
 
-        readTheme();
-        resize();
-        if (reduceMotion) {
-            drawStatic();
+        const boot = () => {
+            build();
+            if (reduceMotion) {
+                world.style.transform = 'rotateY(12deg)';
+            } else {
+                startSpin();
+            }
+        };
+        if (document.fonts?.ready) {
+            document.fonts.ready.then(boot).catch(boot);
         } else {
-            start();
+            boot();
         }
 
-        // Pause animation when the tab is hidden; resume on visible.
         document.addEventListener('visibilitychange', () => {
             if (reduceMotion) return;
-            if (document.hidden) stop();
-            else start();
+            if (document.hidden) stopSpin();
+            else startSpin();
         });
 
-        // Throttled resize.
+        window.addEventListener(
+            'scroll',
+            () => {
+                if (!scrolling) {
+                    scrolling = true;
+                    document.documentElement.classList.add('is-scrolling');
+                }
+                if (scrollEnd) window.clearTimeout(scrollEnd);
+                scrollEnd = window.setTimeout(() => {
+                    scrolling = false;
+                    document.documentElement.classList.remove('is-scrolling');
+                }, 180);
+            },
+            { passive: true }
+        );
+
         let resizeTimer: number | undefined;
         window.addEventListener('resize', () => {
             if (resizeTimer) window.clearTimeout(resizeTimer);
             resizeTimer = window.setTimeout(() => {
-                resize();
-                if (reduceMotion) drawStatic();
+                const wasRunning = running;
+                stopSpin();
+                build();
+                if (!reduceMotion && wasRunning && !document.hidden) {
+                    startSpin();
+                } else if (reduceMotion) {
+                    world.style.transform = 'rotateY(12deg)';
+                }
             }, 200);
         });
     }
 
-    function scheduleMatrixWhenIdle() {
-        const run = () => initMatrixRain();
+    function scheduleRunesWhenIdle() {
+        const run = () => initRuneField();
         if ('requestIdleCallback' in window) {
             requestIdleCallback(run, { timeout: 2000 });
         } else {
@@ -479,18 +621,17 @@ const { quiet = false } = Astro.props;
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', scheduleMatrixWhenIdle);
+        document.addEventListener('DOMContentLoaded', scheduleRunesWhenIdle);
     } else {
-        scheduleMatrixWhenIdle();
+        scheduleRunesWhenIdle();
     }
 
-    // Lazily start the rain if the viewport grows to desktop/tablet after load.
     let resizeToDesktopTimer: number | undefined;
     window.addEventListener('resize', () => {
         if (resizeToDesktopTimer) window.clearTimeout(resizeToDesktopTimer);
         resizeToDesktopTimer = window.setTimeout(() => {
             if (window.matchMedia(DESKTOP_QUERY).matches) {
-                initMatrixRain();
+                initRuneField();
             }
         }, 250);
     });
@@ -504,7 +645,6 @@ const { quiet = false } = Astro.props;
                 mutation.type === 'attributes' &&
                 mutation.attributeName === 'class'
             ) {
-                // Theme changed, update data-theme attribute
                 const isDark =
                     document.documentElement.classList.contains('dark');
                 const newTheme = isDark ? 'dark' : 'light';
@@ -513,7 +653,6 @@ const { quiet = false } = Astro.props;
         });
     });
 
-    // Start observing the document element for class changes
     observer.observe(document.documentElement, {
         attributes: true,
         attributeFilter: ['class'],
