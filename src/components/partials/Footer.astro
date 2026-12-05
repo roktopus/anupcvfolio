@@ -1,15 +1,78 @@
 ---
-import Container from '@/components/Container.astro';
+import SocialLinks from '@/components/ui/SocialLinks.astro';
 
-interface Props {
-    class?: string;
-}
-
-const { class: className } = Astro.props;
+const year = new Date().getFullYear();
 ---
 
-<Container as="footer" class:list={['pt-24', className]}>
-    <p class="text-center text-muted-foreground text-sm">
-        &copy; {new Date().getFullYear()}. Developed with ❤️ by Anup Jambhekar.
-    </p>
-</Container>
+<footer class="trailhead">
+    <div class="container trailhead-inner">
+        <figure class="verse">
+            <blockquote lang="sa">
+                <p>उद्धरेदात्मनात्मानं नात्मानमवसादयेत्।<br />आत्मैव ह्यात्मनो बन्धुरात्मैव रिपुरात्मनः॥</p>
+            </blockquote>
+            <figcaption>
+                Lift yourself by your own self, and never let yourself sink. Bhagavad Gita 6.5
+            </figcaption>
+        </figure>
+
+        <div class="trailhead-row">
+            <SocialLinks />
+            <a href="/rss.xml" class="trailhead-link">RSS feed</a>
+            <p class="trailhead-copy">&copy; {year} Anup Jambhekar</p>
+        </div>
+    </div>
+</footer>
+
+<style>
+    .trailhead {
+        margin-top: var(--section-gap-s);
+        padding: var(--space-3xl) 0 var(--space-2xl);
+        background: var(--color-paper-2);
+        border-top: var(--rule-pixel) solid var(--color-ridge-deep);
+    }
+    .trailhead-inner {
+        display: grid;
+        gap: var(--space-2xl);
+    }
+    .verse {
+        margin: 0;
+        max-width: 44rem;
+    }
+    .verse blockquote {
+        margin: 0;
+    }
+    .verse p {
+        margin: 0;
+        font-family: var(--font-outlier);
+        font-size: var(--text-xl);
+        line-height: 1.7;
+        color: var(--color-ink);
+    }
+    .verse figcaption {
+        margin-top: var(--space-sm);
+        font-size: var(--text-sm);
+        color: var(--color-muted);
+    }
+    .trailhead-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-lg) var(--space-xl);
+    }
+    .trailhead-link {
+        color: var(--color-ink-2);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        text-underline-offset: 4px;
+    }
+    .trailhead-link:hover { color: var(--color-accent); }
+    .trailhead-copy {
+        margin: 0 0 0 auto;
+        font-size: var(--text-sm);
+        color: var(--color-muted);
+    }
+    @media (max-width: 40rem) {
+        .verse p { font-size: var(--text-lg); }
+        .trailhead-copy { margin-left: 0; }
+    }
+</style>

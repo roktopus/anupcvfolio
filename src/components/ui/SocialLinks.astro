@@ -55,21 +55,29 @@ const socials = [
 </ul>
 
 <style>
+    .cv-socials {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
     .cv-social-link {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 34px;
-        height: 34px;
-        border-radius: 999px;
-        border: 1px solid var(--border-soft);
-        background: var(--surface);
-        color: var(--palette-600);
-        transition: color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, background 0.2s ease;
+        width: 44px;
+        height: 44px;
+        border: var(--rule-pixel) solid var(--color-rule);
+        background: var(--color-paper);
+        color: var(--color-ink-2);
+        transition: transform var(--dur-micro) var(--ease-out);
     }
     .cv-social-link:hover {
-        color: var(--accent);
-        border-color: var(--accent);
+        color: var(--color-ink);
+        border-color: var(--color-ink);
         transform: translateY(-2px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .cv-social-link { transition: none; }
+        .cv-social-link:hover { transform: none; }
     }
 </style>

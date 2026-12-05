@@ -1,30 +1,21 @@
 ---
-const pathname = Astro.url.pathname;
 import SwitchTheme from '@/components/SwitchTheme.astro';
 
-const isAboutPage = pathname === '/about';
-const isWritingPage = pathname === '/' || pathname.startsWith('/writing');
-
+const pathname = Astro.url.pathname;
 const navItems = [
-    {
-        label: 'About',
-        href: '/about',
-        active: isAboutPage,
-        icon: 'root',
-    },
-    {
-        label: 'Scrolls',
-        href: '/',
-        active: isWritingPage,
-        icon: 'scroll',
-    },
+    { label: 'Scrolls', href: '/', active: pathname === '/' || pathname.startsWith('/writing') },
+    { label: 'About', href: '/about', active: pathname.startsWith('/about') },
 ];
 ---
 
-<header class="cv-site-header w-full flex justify-center items-center fixed top-0 left-0 right-0 z-50 transform-gpu">
-    <div class="cv-nav-row mt-4 sm:mt-5 flex items-center gap-2 px-3">
-        <nav aria-label="Primary" class="cv-nav-pill cv-glass rounded-full p-1 shadow-lg">
-            <ul class="flex items-center gap-0.5">
+<header class="site-header">
+    <div class="container site-header-row">
+        <a href="/" class="wordmark" aria-label="Anup Jambhekar, home">
+            <span class="wordmark-full">Anup Jambhekar</span>
+            <span class="wordmark-short" aria-hidden="true">AJ</span>
+        </a>
+        <nav aria-label="Primary" class="menu">
+            <ul>
                 {
                     navItems.map((item) => (
                         <li>
@@ -32,77 +23,97 @@ const navItems = [
                                 href={item.href}
                                 data-astro-prefetch="hover"
                                 aria-current={item.active ? 'page' : undefined}
-                                class:list={[
-                                    'cv-nav-link group inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition-colors',
-                                    item.active
-                                        ? 'cv-nav-active'
-                                        : 'cv-nav-idle',
-                                ]}
+                                class="menu-link"
                             >
-                                <span class="cv-nav-icon" aria-hidden="true">
-                                    {item.icon === 'root' && (
-                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M3 21h18" />
-                                            <path d="M5 21V7l7-4 7 4v14" />
-                                            <path d="M9 21v-6h6v6" />
-                                        </svg>
-                                    )}
-                                    {item.icon === 'scroll' && (
-                                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M8 3H18a2 2 0 0 1 2 2v12a3 3 0 0 1-3 3H6" />
-                                            <path d="M6 3a2 2 0 0 0-2 2v12a3 3 0 0 0 3 3" />
-                                            <path d="M10 8h6" />
-                                            <path d="M10 12h6" />
-                                        </svg>
-                                    )}
-                                </span>
-                                <span>{item.label}</span>
+                                {item.label}
                             </a>
                         </li>
                     ))
                 }
+                <li>
+                    <button type="button" class="menu-link" data-finder-open aria-haspopup="dialog">
+                        Find <kbd class="menu-kbd">/</kbd>
+                    </button>
+                </li>
+                <li class="menu-lamp">
+                    <SwitchTheme />
+                </li>
             </ul>
         </nav>
-        <SwitchTheme className="shrink-0" />
     </div>
 </header>
 
 <style>
-    .cv-nav-idle {
-        color: var(--palette-600);
+    .site-header {
+        position: sticky;
+        top: 0;
+        z-index: var(--z-sticky-nav);
+        background: var(--color-paper);
     }
-    .cv-nav-idle:hover {
-        color: var(--palette-800);
-        background: var(--accent-soft);
+    .site-header-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-md);
+        min-height: var(--header-h);
     }
-    .dark .cv-nav-idle {
-        color: var(--palette-600);
+    .wordmark {
+        font-family: var(--font-display);
+        font-size: var(--text-2xl);
+        line-height: 1;
+        color: var(--color-ink);
+        text-decoration: none;
+        white-space: nowrap;
     }
-    .dark .cv-nav-idle:hover {
-        color: var(--palette-800);
+    .wordmark:hover { color: var(--color-accent); }
+    .menu ul {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3xs);
+        margin: 0;
+        padding: var(--space-3xs);
+        list-style: none;
+        border: var(--rule-pixel) solid var(--color-ink-2);
+        background: var(--color-paper-2);
     }
-    .cv-nav-active {
-        background: var(--accent);
-        color: var(--accent-contrast);
-        box-shadow: 0 6px 16px var(--ring);
-    }
-    .cv-nav-active:hover {
-        background: var(--accent-strong);
-        color: var(--accent-contrast);
-    }
-    .cv-nav-icon {
+    .menu-link {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
+        gap: var(--space-xs);
+        min-height: 40px;
+        padding: 0 var(--space-md);
+        font-family: var(--font-body);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        color: var(--color-ink-2);
+        background: transparent;
+        border: 0;
+        text-decoration: none;
+        cursor: pointer;
     }
-    /* Keep the pill compact on small screens */
-    @media (max-width: 480px) {
-        .cv-nav-row {
-            gap: 0.4rem;
-        }
-        .cv-nav-link {
-            padding: 0.4rem 0.7rem;
-            font-size: 0.82rem;
-        }
+    .menu-link:hover { color: var(--color-ink); background: var(--color-paper-3); }
+    .menu-link[aria-current='page'] {
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+    }
+    .menu-kbd {
+        border-color: var(--color-rule);
+    }
+    .menu-lamp {
+        display: flex;
+        border-left: var(--rule-pixel) solid var(--color-rule);
+        padding-left: var(--space-3xs);
+    }
+    @media (max-width: 40rem) {
+        .site-header-row { min-height: 64px; }
+        .wordmark { font-size: var(--text-xl); }
+        .menu-link { padding: 0 var(--space-sm); }
+        .menu-kbd { display: none; }
+    }
+    .wordmark-short { display: none; }
+    @media (max-width: 26rem) {
+        .wordmark-full { display: none; }
+        .wordmark-short { display: inline; }
+        .menu-link { padding: 0 var(--space-sm); }
     }
 </style>

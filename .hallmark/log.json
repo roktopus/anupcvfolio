@@ -1,0 +1,34 @@
+[
+ {
+  "mode": "redesign",
+  "depth": "full",
+  "shape": "Ridge Map",
+  "theme": "custom",
+  "genre": "atmospheric",
+  "axes": "dark/pixel/chromatic-marigold",
+  "hero": "full-width 16-bit ridge map of every post, hiker and cursor on the newest fort, landscape RPG text box below",
+  "nav": "wordmark left, framed game menu right: Scrolls, About, Find, Lamp; sticky",
+  "footer": "trailhead with Gita 6.5 in Devanagari, socials, RSS",
+  "imagery": "post thumbnails pixelated as text-box portraits; avatar as a 48px pixel portrait",
+  "photos": [],
+  "entry": "none, all posts visible on arrival",
+  "fingerprint": "Jersey 10 + Literata, basalt night / monsoon mist day, laterite forts, marigold signal",
+  "sections": [
+   "overworld",
+   "ledger",
+   "character sheet",
+   "skills",
+   "latest scrolls",
+   "inventory",
+   "teams",
+   "post strip",
+   "travel links"
+  ],
+  "signature": "ridge map: fort x by order written, peak height by reading time",
+  "waived": [
+   "49b"
+  ],
+  "prompt": "redo the blog as an enchanting 16-bit pixel RPG; all posts visible from the start; Sahyadri ridge; Cmd+K finder",
+  "date": "2026-12-05"
+ }
+]

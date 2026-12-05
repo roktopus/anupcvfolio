@@ -1,11 +1,10 @@
 ---
-import Container from '@/components/Container.astro';
-import Avatar from '@/components/ui/Avatar.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import Ridge from '@/components/Ridge.astro';
 import { DEFAULT_CONFIGURATION } from '@/lib/constants';
 import { formatDate } from '@/lib/utils';
 import { getPostCategory } from '@/lib/post-meta';
-import PortfolioIcon from '@/components/ui/PortfolioIcon.astro';
+import { getScrolls } from '@/lib/scrolls';
 import { Image, getImage } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 
@@ -30,6 +29,14 @@ const heroImage = showHero && entry.data.image
     })
   : null;
 
+const author = DEFAULT_CONFIGURATION.author;
+const portrait = await getImage({ src: author.avatar, width: 48, height: 48, format: 'png' });
+
+const scrolls = await getScrolls();
+const here = scrolls.findIndex((s) => s.id === entry.id);
+const older = here > 0 ? scrolls[here - 1] : null;
+const newer = here >= 0 && here < scrolls.length - 1 ? scrolls[here + 1] : null;
+
 const category = getPostCategory(entry);
 const dateText = formatDate(entry.data.date);
 const minutesRead = remarkPluginFrontmatter.minutesRead as string | undefined;
@@ -41,7 +48,6 @@ const description = entry.data.seo?.description ?? '';
     ...entry.data.seo,
     datePublished: entry.data.date.toISOString(),
   }}
-  quietBackground
 >
   {heroImage && (
     <Fragment slot="head">
@@ -54,133 +60,97 @@ const description = entry.data.seo?.description ?? '';
     </Fragment>
   )}
 
-  <Container as="section" wide class="pt-6 sm:pt-10">
-    <article class="cv-article flex flex-col gap-6">
-      <!-- Back link -->
-      <a href="/writing" class="cv-back-link" data-astro-prefetch="hover">
-        <PortfolioIcon name="arrow-right" size={15} />
-        <span>Back to Scrolls</span>
-      </a>
-
-      <!-- Article header -->
-      <header class="cv-article-head flex flex-col gap-4">
-        <div class="flex items-center gap-3 flex-wrap">
-          <span class="cv-cat-tag">{category.toUpperCase()}</span>
-          <span class="cv-article-meta-inline text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
-            <span class="flex items-center gap-1.5">
-              <PortfolioIcon name="bookmark" size={14} />
-              {dateText}
-            </span>
-            {minutesRead && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span>{minutesRead}</span>
-              </>
-            )}
-          </span>
-        </div>
-
-        <h1 class="cv-article-title text-3xl sm:text-4xl font-bold tracking-tight text-headings">
-          {entry.data.title}
-        </h1>
-
-        {description && (
-          <p class="cv-article-lead max-w-2xl">
-            {description}
-          </p>
-        )}
-
-        <div class="cv-author-row flex items-center gap-3 pt-1">
-          <Avatar />
-          <div class="flex flex-col">
-            <span class="cv-author-name flex items-center gap-1.5">
-              {DEFAULT_CONFIGURATION.author.name}
-              <span class="cv-accent-text"><PortfolioIcon name="spark" size={13} /></span>
-            </span>
-            <span class="cv-author-sub text-sm text-muted-foreground">
-              3D Web XR Mixed Reality Engineer from Pune 🇮🇳 • He/Him
-            </span>
-          </div>
-        </div>
-      </header>
-
-      <!-- Hero image -->
-      {showHero && entry.data.image && (
-        <div class="cv-article-hero relative aspect-video overflow-hidden">
-          <Image
-            src={entry.data.image}
-            alt={entry.data.title}
-            format="webp"
-            width={1200}
-            height={675}
-            sizes="(max-width: 768px) 100vw, 768px"
-            loading="eager"
-            fetchpriority="high"
-            decoding="async"
-            class="object-cover w-full h-full"
-          />
-        </div>
-      )}
-
-      <!-- Prose body -->
-      <div class="prose dark:prose-invert cv-prose max-w-none">
-        <Content />
+  <article class="container post">
+    <div class:list={['post-top', { 'post-top--hero': showHero && entry.data.image }]}>
+    <div class="trail">
+      <nav class="trail-nav" aria-label="Where this scroll sits">
+        <a href="/writing" class="trail-back" data-astro-prefetch="hover">Back to the ridge</a>
+        <p class="trail-here">Stop {here + 1} of {scrolls.length}</p>
+      </nav>
+      <div class="trail-map">
+        <Ridge scrolls={scrolls} selectedId={entry.id} variant="strip" />
       </div>
+    </div>
 
-      <!-- Footer rule + back to scrolls -->
-      <footer class="cv-article-footer flex flex-col gap-4 pt-4">
-        <hr class="cv-article-rule" />
-        <div class="flex items-center justify-between gap-4 flex-wrap">
-          <a href="/writing" class="cv-back-link" data-astro-prefetch="hover">
-            <PortfolioIcon name="arrow-right" size={15} />
-            <span>Back to Scrolls</span>
-          </a>
-          <a href="/rss.xml" class="cv-rss-mini" aria-label="Subscribe via RSS">
-            <PortfolioIcon name="rss" size={15} />
-            <span>Subscribe via RSS</span>
-          </a>
-        </div>
-      </footer>
-    </article>
-  </Container>
+    <header class:list={['post-head', { 'post-head--hero': showHero && entry.data.image }]}>
+      <div class="post-intro">
+      <h1 class="post-title">{entry.data.title}</h1>
+      {description && <p class="post-lead">{description}</p>}
+      <div class="post-byline">
+        <img class="post-avatar pixel-img" src={portrait.src} alt="" width="48" height="48" />
+        <p class="post-meta">
+          <span class="post-author">{author.name}</span>
+          <span>{category}</span>
+          <time datetime={entry.data.date.toISOString()}>{dateText}</time>
+          {minutesRead && <span>{minutesRead}</span>}
+        </p>
+      </div>
+      </div>
+      {showHero && entry.data.image && (
+      <div class="post-hero">
+        <Image
+          src={entry.data.image}
+          alt={entry.data.title}
+          format="webp"
+          width={1200}
+          height={675}
+          sizes="(max-width: 768px) 100vw, 960px"
+          loading="eager"
+          fetchpriority="high"
+          decoding="async"
+        />
+      </div>
+      )}
+    </header>
+    </div>
+
+    <div class="prose dark:prose-invert cv-prose post-body">
+      <Content />
+    </div>
+
+    <footer class="post-foot">
+      {(older || newer) && (
+        <nav class="travel" aria-label="Walk the ridge">
+          {older ? (
+            <a href={older.url} class="travel-link" data-astro-prefetch="hover">
+              <span class="travel-dir">Older scroll, west along the ridge</span>
+              <span class="travel-title">{older.title}</span>
+            </a>
+          ) : <span />}
+          {newer && (
+            <a href={newer.url} class="travel-link travel-link--newer" data-astro-prefetch="hover">
+              <span class="travel-dir">Newer scroll, east along the ridge</span>
+              <span class="travel-title">{newer.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+      <div class="post-foot-row">
+        <a href="/writing" class="btn btn-quiet" data-astro-prefetch="hover">Back to the ridge</a>
+        <a href="/rss.xml" class="post-rss">Subscribe via RSS</a>
+      </div>
+    </footer>
+  </article>
 
   <style is:global>
     .prose pre.chord-sheet {
-      margin: 1.25rem 0;
-      padding: 1rem 1.1rem;
-      border-radius: 0.85rem;
-      border: 1px solid color-mix(in oklab, var(--color-border) 65%, transparent);
-      background: color-mix(in oklab, var(--color-background) 88%, #111 12%);
+      margin: var(--space-lg) 0;
+      padding: var(--space-md) var(--space-lg);
+      border: var(--rule-pixel) solid var(--color-rule);
+      border-radius: 0;
+      background: var(--color-paper-2);
       overflow-x: auto;
       line-height: 1.8;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
     }
-
-    .dark .prose pre.chord-sheet {
-      background: color-mix(in oklab, #0b1020 82%, #000 18%);
-      border-color: color-mix(in oklab, var(--color-border) 55%, #334155 45%);
-    }
-
     .prose pre.chord-sheet code {
       display: block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-        'Liberation Mono', 'Courier New', monospace;
-      font-size: 0.94rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: var(--text-sm);
       white-space: pre;
       tab-size: 4;
-      color: var(--color-headings);
+      color: var(--color-ink);
       background: transparent;
       padding: 0;
-    }
-
-    @media (max-width: 768px) {
-      .prose pre.chord-sheet {
-        padding: 0.85rem 0.9rem;
-      }
-
-      .prose pre.chord-sheet code {
-        font-size: 0.88rem;
-      }
     }
 
     .youtube-embed {
@@ -188,13 +158,12 @@ const description = entry.data.seo?.description ?? '';
       display: block;
       width: 100%;
       max-width: 100%;
-      border-radius: 0.75rem;
-      overflow: hidden;
       aspect-ratio: 16 / 9;
-      margin: 1.25rem 0;
-      background: #000;
+      margin: var(--space-lg) 0;
+      overflow: hidden;
+      background: var(--color-gate);
+      border: var(--rule-pixel) solid var(--color-ink-2);
     }
-
     .youtube-embed iframe {
       width: 100%;
       height: 100%;
@@ -202,7 +171,6 @@ const description = entry.data.seo?.description ?? '';
       display: block;
     }
 
-    /* Wide markdown tables: scroll inside the card, never bleed past it. */
     .cv-table-scroll {
       display: block;
       width: 100%;
@@ -210,11 +178,9 @@ const description = entry.data.seo?.description ?? '';
       min-width: 0;
       overflow-x: auto;
       overscroll-behavior-x: contain;
-      -webkit-overflow-scrolling: touch;
-      margin: 1.35rem 0;
-      border: 1px solid var(--border-soft);
-      border-radius: 0.75rem;
-      background: color-mix(in oklab, var(--surface) 92%, var(--palette-800) 8%);
+      margin: var(--space-lg) 0;
+      border: var(--rule-pixel) solid var(--color-rule);
+      background: var(--color-paper-2);
     }
     .cv-table-scroll table {
       display: table;
@@ -223,25 +189,23 @@ const description = entry.data.seo?.description ?? '';
       min-width: 100%;
       margin: 0 !important;
       border-collapse: collapse;
-      font-size: 0.92rem;
+      font-size: var(--text-sm);
       line-height: 1.45;
     }
     .cv-table-scroll th,
     .cv-table-scroll td {
-      padding: 0.65rem 0.85rem;
+      padding: var(--space-sm) var(--space-md);
       vertical-align: top;
       text-align: left;
-      border-bottom: 1px solid var(--border-soft);
+      border-bottom: var(--rule-hair) solid var(--color-rule);
       white-space: normal;
       overflow-wrap: break-word;
       min-width: 10.5rem;
-      color: var(--palette-800);
+      color: var(--color-ink);
     }
     .cv-table-scroll th {
       font-weight: 700;
-      font-size: 0.82rem;
-      letter-spacing: 0.01em;
-      background: color-mix(in oklab, var(--accent-soft) 55%, transparent);
+      background: var(--color-paper-3);
       white-space: nowrap;
     }
     .cv-table-scroll tr:last-child td {
@@ -249,188 +213,244 @@ const description = entry.data.seo?.description ?? '';
     }
 
     .cv-keypoint {
-      margin: 1.35rem 0;
-      padding: 0.95rem 1.15rem;
-      border-left: 3px solid var(--accent);
-      background: var(--accent-soft);
-      border-radius: 0 0.85rem 0.85rem 0;
-      color: var(--palette-800);
-      font-size: 1.08rem;
+      margin: var(--space-xl) 0;
+      padding: var(--space-md) var(--space-lg);
+      border-left: calc(var(--rule-pixel) * 2) solid var(--color-accent);
+      background: var(--color-paper-2);
+      color: var(--color-ink);
+      font-size: var(--text-lg);
       font-weight: 600;
       line-height: 1.55;
     }
-    .dark .cv-keypoint {
-      background: color-mix(in oklab, var(--accent-soft) 70%, #000 30%);
-    }
 
     .cv-shloka {
-      margin: 1.75rem 0 0.5rem;
+      margin: var(--space-2xl) 0 var(--space-xs);
       text-align: center;
     }
     .cv-shloka-verse {
       margin: 0;
-      color: var(--palette-800);
-      font-size: 1.2rem;
+      font-family: var(--font-outlier);
+      color: var(--color-ink);
+      font-size: var(--text-xl);
       line-height: 1.85;
     }
     .cv-shloka-cite {
-      margin: 0.65rem 0 0;
-      color: var(--palette-600);
-      font-size: 0.95rem;
+      margin: var(--space-sm) 0 0;
+      color: var(--color-muted);
+      font-size: var(--text-sm);
     }
   </style>
 
   <style>
-    .cv-article {
-      max-width: 46rem;
-      margin-inline: auto;
-      background: var(--surface);
-      border: 1px solid var(--border-soft);
-      border-radius: 16px;
-      box-shadow: var(--shadow-card);
-      padding: 1.25rem 1.15rem 1.5rem;
-      min-width: 0;
-      overflow-x: hidden;
+    .trail {
+      padding-top: var(--space-lg);
     }
-    @media (min-width: 640px) {
-      .cv-article {
-        padding: 1.75rem 2rem 2rem;
-      }
+    .trail-nav {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--space-md);
+      margin-bottom: var(--space-sm);
     }
-    .cv-back-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      color: var(--palette-600);
-      font-size: 0.88rem;
+    .trail-back {
+      font-size: var(--text-sm);
       font-weight: 600;
-      width: max-content;
-      transition: color 0.2s ease;
+      color: var(--color-ink-2);
+      text-underline-offset: 4px;
     }
-    .cv-back-link :global(svg) {
-      transform: rotate(180deg);
-      transition: transform 0.2s ease;
+    .trail-back:hover { color: var(--color-accent); }
+    .trail-here {
+      margin: 0;
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+      font-variant-numeric: tabular-nums;
     }
-    .cv-back-link:hover {
-      color: var(--accent-strong);
+    .trail-map {
+      border: var(--rule-pixel) solid var(--color-ink-2);
+      background: var(--color-sky);
     }
-    .cv-back-link:hover :global(svg) {
-      transform: rotate(180deg) translateX(3px);
+
+    .post-top {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2xl);
+      margin-bottom: var(--space-2xl);
     }
-    .cv-cat-tag {
-      display: inline-block;
-      padding: 0.25rem 0.55rem;
-      border-radius: 6px;
-      background: var(--accent-soft);
-      color: var(--accent-strong);
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
+    .post-top--hero {
+      min-height: calc(100svh - var(--header-h));
+      padding-bottom: var(--space-xl);
     }
-    .dark .cv-cat-tag {
-      color: var(--accent);
+    .post-head {
+      display: grid;
+      gap: var(--space-xl) var(--space-2xl);
+      max-width: 48rem;
     }
-    .cv-article-title {
-      line-height: 1.15;
+    .post-top--hero .post-head {
+      flex: 1;
     }
-    .cv-article-lead {
-      color: var(--palette-700);
-      font-size: 1.2rem;
-      line-height: 1.65;
+    .post-head--hero {
+      max-width: none;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: center;
     }
-    .cv-author-name {
-      font-weight: 700;
-      color: var(--palette-800);
-    }
-    .cv-author-sub {
-      color: var(--palette-600);
-    }
-    .cv-article-hero {
-      border-radius: 16px;
-      box-shadow: var(--shadow-card);
-      border: 1px solid var(--border-soft);
-    }
-    .cv-prose {
-      color: var(--palette-800);
-      font-size: 1.125rem;
-      line-height: 1.75;
+    .post-intro {
+      display: grid;
+      gap: var(--space-lg);
       min-width: 0;
-      max-width: 100%;
+    }
+    .post-body,
+    .post-foot {
+      max-width: 48rem;
+    }
+    .post-title {
+      margin: 0;
+      font-size: var(--text-display-s);
+      line-height: 0.95;
+      color: var(--color-ink);
+    }
+    .post-lead {
+      margin: 0;
+      font-size: var(--text-lead);
+      line-height: 1.55;
+      color: var(--color-ink-2);
+    }
+    .post-byline {
+      display: flex;
+      align-items: center;
+      gap: var(--space-md);
+    }
+    .post-avatar {
+      flex-shrink: 0;
+      border: var(--rule-pixel) solid var(--color-ink-2);
+    }
+    .post-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3xs) var(--space-md);
+      margin: 0;
+      font-size: var(--text-sm);
+      color: var(--color-muted);
+    }
+    .post-author {
+      font-weight: 600;
+      color: var(--color-ink);
+    }
+    .post-hero {
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border: var(--rule-pixel) solid var(--color-ink-2);
+      background: var(--color-paper-3);
+    }
+    .post-hero :global(img) {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .cv-prose {
+      max-width: none;
+      min-width: 0;
+      font-size: var(--text-lg);
+      line-height: 1.75;
     }
     .cv-prose :global(p),
     .cv-prose :global(li) {
-      color: var(--palette-800);
-      font-size: 1.125rem;
+      font-size: var(--text-lg);
       line-height: 1.75;
     }
     .cv-prose :global(a) {
-      color: var(--accent-strong);
       text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-    .dark .cv-prose :global(a) {
-      color: var(--accent);
+      text-decoration-color: var(--color-accent);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 3px;
     }
     .cv-prose :global(a:hover) {
-      color: var(--accent);
+      color: var(--color-accent);
     }
     .cv-prose :global(h2) {
-      color: var(--palette-800);
-      margin-top: 2rem;
-      font-size: 1.55rem;
-      line-height: 1.3;
+      text-wrap: balance;
+      margin-top: var(--space-2xl);
+      font-size: var(--text-3xl);
+      line-height: 1;
     }
     .cv-prose :global(h3) {
-      color: var(--palette-800);
-      margin-top: 1.5rem;
-      font-size: 1.25rem;
-      line-height: 1.35;
-    }
-    .cv-prose :global(strong) {
-      color: var(--palette-800);
+      margin-top: var(--space-xl);
+      font-size: var(--text-2xl);
+      line-height: 1.05;
     }
     .cv-prose :global(blockquote) {
-      border-left: 3px solid var(--accent);
-      color: var(--palette-700);
-      font-size: 1.125rem;
-      line-height: 1.7;
+      border-left: calc(var(--rule-pixel) * 2) solid var(--color-accent);
+      font-style: normal;
     }
     .cv-prose :global(img) {
       width: 100%;
       height: auto;
-      border-radius: 0.75rem;
-      margin: 1.5rem 0;
+      margin: var(--space-xl) 0;
+      border: var(--rule-pixel) solid var(--color-ink-2);
       content-visibility: auto;
       contain-intrinsic-size: 1200px 675px;
     }
-    .cv-article-rule {
-      border: 0;
-      border-top: 1px solid var(--border-soft);
-      margin: 0;
-    }
-    .cv-rss-mini {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      color: var(--accent);
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .cv-rss-mini:hover {
-      color: var(--accent-strong);
-    }
 
-    @media (max-width: 640px) {
-      .cv-article-title {
-        font-size: 1.85rem;
-      }
-      .cv-prose {
-        font-size: 1.0625rem;
-      }
+    .post-foot {
+      display: grid;
+      gap: var(--space-xl);
+      margin-top: var(--space-3xl);
+      padding-top: var(--space-xl);
+      border-top: var(--rule-pixel) solid var(--color-ink-2);
+    }
+    .travel {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--gap-columns);
+    }
+    .travel-link {
+      display: grid;
+      gap: var(--space-xs);
+      padding: var(--space-lg);
+      background: var(--color-paper-2);
+      border: var(--rule-pixel) solid var(--color-rule);
+      color: inherit;
+      text-decoration: none;
+    }
+    .travel-link:hover { border-color: var(--color-ink); }
+    .travel-link--newer { text-align: right; }
+    .travel-dir {
+      font-size: var(--text-xs);
+      color: var(--color-muted);
+    }
+    .travel-title {
+      font-family: var(--font-display);
+      font-size: var(--text-2xl);
+      line-height: 1.05;
+      color: var(--color-ink);
+    }
+    .travel-link:hover .travel-title { color: var(--color-accent); }
+    .post-foot-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+    }
+    .post-rss {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--color-ink-2);
+      text-underline-offset: 4px;
+    }
+    .post-rss:hover { color: var(--color-accent); }
+
+    @media (max-width: 60rem) {
+      .post-head--hero { grid-template-columns: minmax(0, 1fr); max-width: 48rem; }
+      .post-top--hero { min-height: 0; }
+    }
+    @media (max-width: 40rem) {
+      .post-top { gap: var(--space-xl); }
+      .cv-prose,
       .cv-prose :global(p),
-      .cv-prose :global(li) {
-        font-size: 1.0625rem;
-      }
+      .cv-prose :global(li) { font-size: var(--text-md); }
+      .travel { grid-template-columns: minmax(0, 1fr); }
+      .travel-link--newer { text-align: left; }
     }
   </style>
 
@@ -468,14 +488,6 @@ const description = entry.data.seo?.description ?? '';
     function createYouTubeEmbed(videoId, title) {
       const wrapper = document.createElement('div');
       wrapper.className = 'youtube-embed not-prose';
-      wrapper.style.width = '100%';
-      wrapper.style.maxWidth = '100%';
-      wrapper.style.display = 'block';
-      wrapper.style.aspectRatio = '16 / 9';
-      wrapper.style.margin = '1.25rem 0';
-      wrapper.style.background = '#000';
-      wrapper.style.borderRadius = '0.75rem';
-      wrapper.style.overflow = 'hidden';
 
       const iframe = document.createElement('iframe');
       iframe.src = `https://www.youtube.com/embed/${videoId}?rel=0`;
@@ -485,10 +497,6 @@ const description = entry.data.seo?.description ?? '';
       iframe.allowFullscreen = true;
       iframe.loading = 'lazy';
       iframe.title = title || 'YouTube video player';
-      iframe.style.width = '100%';
-      iframe.style.height = '100%';
-      iframe.style.border = '0';
-      iframe.style.display = 'block';
 
       wrapper.appendChild(iframe);
       return wrapper;

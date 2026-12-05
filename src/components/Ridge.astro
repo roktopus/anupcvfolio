@@ -1,0 +1,493 @@
+---
+import type { Scroll } from '@/lib/scrolls';
+
+interface Props {
+    scrolls: Scroll[];
+    selectedId?: string;
+    variant?: 'map' | 'strip';
+    /** CSS selector of the text box this map drives (map variant). */
+    box?: string;
+    id?: string;
+}
+
+const { scrolls, selectedId, variant = 'map', box, id } = Astro.props;
+
+const W = variant === 'map' ? 320 : 560;
+const H = variant === 'map' ? 88 : 60;
+const base = H - 6;
+const margin = 16;
+const n = scrolls.length;
+const step = n > 1 ? (W - margin * 2) / (n - 1) : 0;
+const rise = variant === 'map' ? 48 : 30;
+const snap = (v: number, by = 2) => Math.round(v / by) * by;
+
+const hash = (k: number) => {
+    const s = Math.sin(k * 127.1 + 311.7) * 43758.5453;
+    return s - Math.floor(s);
+};
+
+const forts = scrolls.map((s, i) => {
+    const x = snap(margin + i * step);
+    const reach = Math.min(s.minutes, 16) / 16;
+    const y = snap(base - (variant === 'map' ? 12 : 8) - reach * rise);
+    return { s, i, x, y };
+});
+
+const cw = 2;
+const cols = W / cw;
+const tops: number[] = [];
+for (let c = 0; c < cols; c++) {
+    const xc = c * cw + 1;
+    let y: number;
+    const near = forts.find((f) => Math.abs(f.x - xc) <= 5);
+    if (near) {
+        y = near.y;
+    } else if (!forts.length || xc < forts[0].x) {
+        const f = forts[0];
+        const t = f ? xc / f.x : 1;
+        y = base - (base - (f?.y ?? base)) * Math.sin((t * Math.PI) / 2) + 6;
+    } else if (xc > forts[forts.length - 1].x) {
+        const f = forts[forts.length - 1];
+        const t = (xc - f.x) / (W - f.x);
+        y = f.y + (base - f.y) * Math.sin((t * Math.PI) / 2) + 6;
+    } else {
+        const i = forts.findIndex((f, k) => forts[k + 1] && f.x <= xc && xc < forts[k + 1].x);
+        const a = forts[i];
+        const b = forts[i + 1];
+        const t = (xc - a.x) / (b.x - a.x);
+        const dip = (variant === 'map' ? 10 : 6) + hash(i) * 8;
+        y = a.y * (1 - t) + b.y * t + dip * Math.sin(Math.PI * t);
+    }
+    if (!near) y += (hash(c + 7) - 0.5) * 4;
+    tops.push(Math.min(base, snap(y)));
+}
+
+const farTops: number[] = [];
+for (let c = 0; c < W / 4; c++) {
+    const v = base - (H * 0.36 + H * 0.12 * Math.sin(c * 0.11) + H * 0.08 * Math.sin(c * 0.29 + 1.3));
+    farTops.push(snap(v, 4));
+}
+
+function stepped(heights: number[], width: number, offset = 0): string {
+    let d = `M0 ${H} V${heights[0] + offset}`;
+    heights.forEach((h, c) => {
+        if (c > 0) d += ` V${Math.min(H, h + offset)}`;
+        d += ` H${(c + 1) * width}`;
+    });
+    return `${d} V${H} Z`;
+}
+
+const starPath = Array.from({ length: variant === 'map' ? 34 : 18 }, (_, k) => {
+    const x = Math.floor(hash(k + 101) * W);
+    const y = Math.floor(hash(k + 211) * (H * 0.42));
+    const s = hash(k + 307) > 0.85 ? 2 : 1;
+    return `M${x} ${y}h${s}v${s}h-${s}z`;
+}).join('');
+const clouds = [
+    { x: 38, y: 10, w: 26 },
+    { x: 150, y: 6, w: 34 },
+    { x: 252, y: 14, w: 22 },
+].map((c) => ({
+    x: snap((c.x * W) / 320),
+    y: variant === 'map' ? c.y : Math.round(c.y / 2),
+    w: c.w,
+}));
+
+const farPath = stepped(farTops, 4);
+const capPath = stepped(tops, cw);
+const nearPath = stepped(tops, cw, 2);
+const deepPath = stepped(tops, cw, variant === 'map' ? 16 : 10);
+
+const hikerAt = (f: { x: number; y: number }) => {
+    const hx = f.x - 10;
+    const col = Math.max(0, Math.min(cols - 1, Math.floor(hx / cw)));
+    return { hx, hy: tops[col], cx: f.x, cy: f.y - 17 };
+};
+
+const selectedIndex = Math.max(
+    0,
+    selectedId ? scrolls.findIndex((s) => s.id === selectedId) : n - 1
+);
+const start = forts[selectedIndex]
+    ? hikerAt(forts[selectedIndex])
+    : { hx: 0, hy: base, cx: 0, cy: base };
+
+const years: { year: number; left: number }[] = [];
+forts.forEach((f) => {
+    if (!years.length || years[years.length - 1].year !== f.s.year) {
+        years.push({ year: f.s.year, left: (f.x / W) * 100 });
+    }
+});
+
+const payload = scrolls.map((s) => ({
+    id: s.id,
+    title: s.title,
+    url: s.url,
+    iso: s.iso,
+    dateText: s.dateText,
+    readingText: s.readingText,
+    category: s.category,
+    excerpt: s.excerpt,
+    portraitSrc: s.portraitSrc,
+    type: s.type,
+}));
+---
+
+<div
+    class:list={['ridge', `ridge--${variant}`]}
+    id={id}
+    data-ridge
+    data-variant={variant}
+    data-selected={selectedIndex}
+    data-w={W}
+    data-box={box}
+>
+    <div class="ridge-pan">
+        <div class="ridge-canvas">
+            <svg
+                class="ridge-map"
+                viewBox={`0 0 ${W} ${H}`}
+                preserveAspectRatio="xMidYMax meet"
+                shape-rendering="crispEdges"
+                role="group"
+                aria-label={`Ridge map of ${n} scrolls, oldest in the west, newest in the east; each peak is as tall as its reading time`}
+            >
+                <rect class="r-sky" x="0" y="0" width={W} height={H}></rect>
+                <g class="r-night" aria-hidden="true">
+                    <path class="r-star" d={starPath}></path>
+                    <rect class="r-moon" x="30" y="4" width="6" height="10"></rect>
+                    <rect class="r-moon" x="28" y="6" width="10" height="6"></rect>
+                    <rect class="r-sky" x="34" y="4" width="6" height="6"></rect>
+                </g>
+                <g class="r-day" aria-hidden="true">
+                    {clouds.map((c) => (
+                        <>
+                            <rect class="r-cloud" x={c.x} y={c.y + 2} width={c.w} height="4"></rect>
+                            <rect class="r-cloud" x={c.x + 4} y={c.y} width={c.w - 12} height="2"></rect>
+                        </>
+                    ))}
+                </g>
+                <path class="r-far" d={farPath}></path>
+                <path class="r-cap" d={capPath}></path>
+                <path class="r-near" d={nearPath}></path>
+                <path class="r-deep" d={deepPath}></path>
+
+                {
+                    forts.map((f) => {
+                        const { hx, hy, cx, cy } = hikerAt(f);
+                        const isSel = f.i === selectedIndex;
+                        return (
+                            <a
+                                href={f.s.url}
+                                class="fort"
+                                data-i={f.i}
+                                data-id={f.s.id}
+                                data-hx={hx}
+                                data-hy={hy}
+                                data-cx={cx}
+                                data-cy={cy}
+                                data-selected={isSel ? 'true' : undefined}
+                                tabindex={isSel ? 0 : -1}
+                                aria-label={`${f.s.title}, ${f.s.dateText}, ${f.s.readingText}`}
+                                aria-current={variant === 'strip' && isSel ? 'page' : undefined}
+                            >
+                                <title>{f.s.title}</title>
+                                <rect class="f-hit" x={f.x - 8} y={f.y - 18} width="16" height={base - f.y + 18}></rect>
+                                {f.s.type === 'video' ? (
+                                    <g class="f-tent">
+                                        <rect class="f-body" x={f.x - 1} y={f.y - 8} width="2" height="2"></rect>
+                                        <rect class="f-body" x={f.x - 3} y={f.y - 6} width="6" height="2"></rect>
+                                        <rect class="f-body" x={f.x - 5} y={f.y - 4} width="10" height="2"></rect>
+                                        <rect class="f-body" x={f.x - 6} y={f.y - 2} width="12" height="2"></rect>
+                                        <rect class="f-shade" x={f.x + 1} y={f.y - 4} width="4" height="4"></rect>
+                                        <rect class="f-door" x={f.x - 1} y={f.y - 4} width="2" height="4"></rect>
+                                        <rect class="f-pole" x={f.x} y={f.y - 13} width="1" height="5"></rect>
+                                        <rect class="f-flag" x={f.x + 1} y={f.y - 13} width="3" height="2"></rect>
+                                    </g>
+                                ) : (
+                                    <g class="f-fort">
+                                        <rect class="f-body" x={f.x - 5} y={f.y - 6} width="10" height="6"></rect>
+                                        <rect class="f-shade" x={f.x + 2} y={f.y - 6} width="3" height="6"></rect>
+                                        <rect class="f-body" x={f.x - 5} y={f.y - 8} width="2" height="2"></rect>
+                                        <rect class="f-body" x={f.x - 1} y={f.y - 8} width="2" height="2"></rect>
+                                        <rect class="f-shade" x={f.x + 3} y={f.y - 8} width="2" height="2"></rect>
+                                        <rect class="f-door" x={f.x - 1} y={f.y - 3} width="2" height="3"></rect>
+                                        <rect class="f-pole" x={f.x + 4} y={f.y - 14} width="1" height="6"></rect>
+                                        <rect class="f-flag" x={f.x + 5} y={f.y - 14} width="3" height="2"></rect>
+                                    </g>
+                                )}
+                            </a>
+                        );
+                    })
+                }
+
+                <g class="cursor" aria-hidden="true" style={`transform: translate(${start.cx}px, ${start.cy}px)`}>
+                    <g class="cursor-bob">
+                        <rect x="-3" y="-4" width="6" height="2"></rect>
+                        <rect x="-2" y="-2" width="4" height="2"></rect>
+                        <rect x="-1" y="0" width="2" height="1"></rect>
+                    </g>
+                </g>
+                <g class="hiker" aria-hidden="true" style={`transform: translate(${start.hx}px, ${start.hy}px)`}>
+                    <rect class="h-pack" x="-2" y="-12" width="4" height="1"></rect>
+                    <rect class="h-body" x="-1" y="-11" width="2" height="2"></rect>
+                    <rect class="h-body" x="-1" y="-9" width="3" height="5"></rect>
+                    <rect class="h-pack" x="-3" y="-9" width="2" height="4"></rect>
+                    <rect class="h-body" x="-1" y="-4" width="1" height="4"></rect>
+                    <rect class="h-body" x="1" y="-4" width="1" height="4"></rect>
+                    <rect class="h-staff" x="3" y="-10" width="1" height="10"></rect>
+                </g>
+            </svg>
+
+            <ol class="ridge-years" aria-hidden="true">
+                {years.map((y) => <li style={`left: ${y.left}%`}>{y.year}</li>)}
+            </ol>
+        </div>
+    </div>
+
+    <script type="application/json" data-ridge-data set:html={JSON.stringify(payload)} />
+</div>
+
+<style>
+    .ridge {
+        position: relative;
+        min-width: 0;
+    }
+    .ridge-pan {
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: thin;
+    }
+    .ridge-canvas {
+        position: relative;
+        min-width: 640px;
+        padding-bottom: var(--space-lg);
+    }
+    .ridge--strip .ridge-canvas {
+        min-width: 880px;
+    }
+    .ridge-map {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+    }
+    .r-sky { fill: var(--color-sky); }
+    .r-far { fill: var(--color-ridge-far); }
+    .r-cap { fill: var(--color-ridge-cap); }
+    .r-near { fill: var(--color-ridge-near); }
+    .r-deep { fill: var(--color-ridge-deep); }
+
+    .fort { cursor: pointer; }
+    .f-hit { fill: transparent; }
+    .f-fort .f-body { fill: var(--color-fort); }
+    .f-fort .f-shade { fill: var(--color-fort-shade); }
+    .f-tent .f-body { fill: var(--color-tent); }
+    .f-tent .f-shade { fill: var(--color-tent-shade); }
+    .f-door, .f-pole { fill: var(--color-gate); }
+    .f-flag { fill: var(--color-fort-shade); }
+    .fort[data-selected='true'] .f-flag { fill: var(--color-accent); }
+    .fort:hover .f-flag { fill: var(--color-accent); }
+    .fort:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    .fort:focus-visible .f-flag { fill: var(--color-accent); }
+    .fort[data-dim='true'] { opacity: 0.25; }
+    .fort { transition: opacity var(--dur-short) var(--ease-out); }
+
+    .r-star, .r-moon { fill: var(--color-ink); }
+    .r-star { opacity: 0.55; }
+    .r-cloud { fill: var(--color-paper); opacity: 0.85; }
+    .r-night { display: none; }
+    :global(html.dark) .r-night { display: inline; }
+    :global(html.dark) .r-day { display: none; }
+
+    .hiker,
+    .cursor {
+        transition: transform var(--dur-long) var(--ease-out);
+        pointer-events: none;
+    }
+    .cursor-bob {
+        fill: var(--color-accent);
+        animation: bob 1s steps(2, jump-none) infinite;
+    }
+    @keyframes bob {
+        from { transform: translateY(-1px); }
+        to { transform: translateY(1px); }
+    }
+    .h-body, .h-staff { fill: var(--color-hiker); }
+    .h-pack { fill: var(--color-hiker-pack); }
+
+    .ridge-years {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: var(--space-lg);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+    }
+    .ridge-years li {
+        position: absolute;
+        top: var(--space-2xs);
+        transform: translateX(-50%);
+        font-family: var(--font-body);
+        font-size: var(--text-xs);
+        color: var(--color-muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .hiker, .cursor, .fort { transition: none; }
+        .cursor-bob { animation: none; }
+    }
+</style>
+
+<script>
+    type Entry = {
+        id: string;
+        title: string;
+        url: string;
+        iso: string;
+        dateText: string;
+        readingText: string;
+        category: string;
+        excerpt: string;
+        portraitSrc: string | null;
+        type: string;
+    };
+
+    function initRidge(root: HTMLElement) {
+        if (root.dataset.ready === 'true') return;
+        root.dataset.ready = 'true';
+
+        const forts = Array.from(root.querySelectorAll<SVGAElement>('.fort'));
+        const hiker = root.querySelector<SVGGElement>('.hiker');
+        const cursor = root.querySelector<SVGGElement>('.cursor');
+        const pan = root.querySelector<HTMLElement>('.ridge-pan');
+        const dataEl = root.querySelector('[data-ridge-data]');
+        const entries: Entry[] = dataEl ? JSON.parse(dataEl.textContent || '[]') : [];
+        const isMap = root.dataset.variant === 'map';
+        const box = root.dataset.box ? document.querySelector<HTMLElement>(root.dataset.box) : null;
+        let selected = Number(root.dataset.selected || forts.length - 1);
+
+        const q = <T extends Element>(sel: string) => box?.querySelector<T>(sel) ?? null;
+
+        function reveal(i: number) {
+            if (!pan || pan.scrollWidth <= pan.clientWidth) return;
+            const f = forts[i];
+            const ratio = Number(f.dataset.hx) / Number(root.dataset.w || 320);
+            const target = ratio * pan.scrollWidth - pan.clientWidth / 2;
+            pan.scrollTo({ left: Math.max(0, target) });
+        }
+
+        function paintBox(i: number) {
+            const e = entries[i];
+            if (!box || !e) return;
+            const title = q<HTMLElement>('[data-box-title]');
+            const link = q<HTMLAnchorElement>('[data-box-link]');
+            const titleLink = q<HTMLAnchorElement>('[data-box-title-link]');
+            const topic = q<HTMLElement>('[data-box-topic]');
+            const time = q<HTMLTimeElement>('[data-box-date]');
+            const reading = q<HTMLElement>('[data-box-reading]');
+            const excerpt = q<HTMLElement>('[data-box-excerpt]');
+            const count = q<HTMLElement>('[data-box-count]');
+            const portrait = q<HTMLImageElement>('[data-box-portrait]');
+            const older = q<HTMLButtonElement>('[data-box-step="-1"]');
+            const newer = q<HTMLButtonElement>('[data-box-step="1"]');
+
+            if (title) title.textContent = e.title;
+            if (titleLink) titleLink.href = e.url;
+            if (link) link.href = e.url;
+            if (topic) topic.textContent = e.category;
+            if (time) {
+                time.dateTime = e.iso;
+                time.textContent = e.dateText;
+            }
+            if (reading) reading.textContent = e.readingText;
+            if (excerpt) excerpt.textContent = e.excerpt;
+            if (count) count.textContent = `Stop ${i + 1} of ${entries.length}`;
+            if (portrait) {
+                if (e.portraitSrc) {
+                    portrait.src = e.portraitSrc;
+                    portrait.alt = `${e.title}, as a pixel portrait`;
+                    portrait.hidden = false;
+                } else {
+                    portrait.hidden = true;
+                }
+            }
+            if (older) older.disabled = i <= 0;
+            if (newer) newer.disabled = i >= entries.length - 1;
+        }
+
+        function select(i: number, opts: { focus?: boolean; scroll?: boolean } = {}) {
+            if (i < 0 || i >= forts.length) return;
+            selected = i;
+            forts.forEach((f, k) => {
+                const on = k === i;
+                f.toggleAttribute('data-selected', on);
+                if (on) f.dataset.selected = 'true';
+                f.setAttribute('tabindex', on ? '0' : '-1');
+            });
+            const f = forts[i];
+            if (hiker && isMap) {
+                hiker.style.transform = `translate(${f.dataset.hx}px, ${f.dataset.hy}px)`;
+            }
+            if (cursor && isMap) {
+                cursor.style.transform = `translate(${f.dataset.cx}px, ${f.dataset.cy}px)`;
+            }
+            paintBox(i);
+            if (opts.scroll) reveal(i);
+            if (opts.focus) f.focus({ preventScroll: true });
+        }
+
+        forts.forEach((f, i) => {
+            if (isMap) {
+                f.addEventListener('mouseenter', () => select(i));
+                f.addEventListener('focus', () => select(i, { scroll: true }));
+            }
+        });
+
+        root.addEventListener('keydown', (ev) => {
+            const target = ev.target as Element;
+            if (!target.classList?.contains('fort')) return;
+            const i = Number((target as HTMLElement).dataset.i);
+            let next = -1;
+            if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') next = i + 1;
+            if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') next = i - 1;
+            if (ev.key === 'Home') next = 0;
+            if (ev.key === 'End') next = forts.length - 1;
+            if (next < 0 || next >= forts.length) return;
+            ev.preventDefault();
+            if (isMap) select(next, { focus: true, scroll: true });
+            else {
+                forts.forEach((x, k) => x.setAttribute('tabindex', k === next ? '0' : '-1'));
+                forts[next].focus();
+            }
+        });
+
+        if (isMap) {
+            document.addEventListener('ridge:select', (ev) => {
+                const id = (ev as CustomEvent<{ id: string }>).detail?.id;
+                const i = forts.findIndex((f) => f.dataset.id === id);
+                if (i >= 0) select(i, { scroll: true });
+            });
+        }
+
+        box?.querySelectorAll<HTMLButtonElement>('[data-box-step]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                select(selected + Number(btn.dataset.boxStep), { scroll: true });
+            });
+        });
+
+        reveal(selected);
+        if (isMap) paintBox(selected);
+    }
+
+    function initAll() {
+        document.querySelectorAll<HTMLElement>('[data-ridge]').forEach(initRidge);
+    }
+    initAll();
+    document.addEventListener('astro:page-load', initAll);
+</script>

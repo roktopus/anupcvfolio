@@ -1,0 +1,253 @@
+---
+import { getScrolls } from '@/lib/scrolls';
+
+const scrolls = (await getScrolls()).slice().reverse();
+
+const places = [
+    { title: 'Scrolls', hint: 'The ridge and every post', url: '/' },
+    { title: 'About Anup', hint: 'Character sheet', url: '/about' },
+    { title: 'Craft and tools', hint: 'On the about page', url: '/about#craft-tools' },
+    { title: 'Companies', hint: 'On the about page', url: '/about#companies' },
+    { title: 'RSS feed', hint: 'Subscribe in a reader', url: '/rss.xml' },
+];
+
+const items = [
+    ...places.map((p) => ({ kind: 'Place', ...p })),
+    ...scrolls.map((s) => ({
+        kind: s.type === 'video' ? 'Video' : 'Scroll',
+        title: s.title,
+        hint: `${s.category}, ${s.dateText}`,
+        url: s.url,
+    })),
+];
+---
+
+<dialog class="finder" aria-label="Find a scroll or a place" data-finder>
+    <form method="dialog" class="finder-form" role="search">
+        <label for="finder-input" class="finder-label">Where to?</label>
+        <input
+            id="finder-input"
+            class="finder-input"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Type a title, topic or year"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="finder-list"
+            aria-autocomplete="list"
+        />
+    </form>
+    <ul id="finder-list" class="finder-list" role="listbox" aria-label="Results">
+        {
+            items.map((item, i) => (
+                <li role="presentation">
+                    <a
+                        href={item.url}
+                        id={`finder-opt-${i}`}
+                        class="finder-item"
+                        role="option"
+                        aria-selected="false"
+                        tabindex="-1"
+                        data-search={`${item.title} ${item.hint} ${item.kind}`.toLowerCase()}
+                    >
+                        <span class="finder-kind">{item.kind}</span>
+                        <span class="finder-title">{item.title}</span>
+                        <span class="finder-hint">{item.hint}</span>
+                    </a>
+                </li>
+            ))
+        }
+    </ul>
+    <p class="finder-empty" hidden>Nothing on the ridge by that name.</p>
+    <p class="finder-help">
+        <kbd>↑</kbd> <kbd>↓</kbd> to move, <kbd>Enter</kbd> to go, <kbd>Esc</kbd> to close
+    </p>
+</dialog>
+
+<style>
+    .finder {
+        width: 100%;
+        max-width: min(640px, calc(100% - var(--space-xl)));
+        max-height: min(70dvh, 640px);
+        margin: 12dvh auto auto;
+        padding: 0;
+        color: var(--color-ink);
+        background: var(--color-paper-2);
+        border: var(--rule-pixel) solid var(--color-ink-2);
+        outline: var(--rule-pixel) solid var(--color-paper-2);
+        outline-offset: calc(var(--rule-pixel) * -4);
+    }
+    .finder[open] {
+        display: flex;
+        flex-direction: column;
+    }
+    .finder::backdrop {
+        background: color-mix(in oklch, var(--color-paper) 70%, transparent);
+    }
+    .finder-form {
+        display: grid;
+        gap: var(--space-xs);
+        padding: var(--space-lg) var(--space-lg) var(--space-md);
+    }
+    .finder-label {
+        font-family: var(--font-display);
+        font-size: var(--text-2xl);
+        line-height: 1;
+    }
+    .finder-input {
+        width: 100%;
+        min-height: 48px;
+        padding: 0 var(--space-md);
+        font: inherit;
+        font-size: var(--text-md);
+        color: var(--color-ink);
+        background: var(--color-paper);
+        border: var(--rule-pixel) solid var(--color-muted);
+        border-radius: 0;
+    }
+    .finder-input:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+    .finder-list {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        margin: 0;
+        padding: 0 var(--space-sm) var(--space-sm);
+        list-style: none;
+    }
+    .finder-item {
+        display: grid;
+        grid-template-columns: 4.5rem minmax(0, 1fr);
+        column-gap: var(--space-md);
+        padding: var(--space-sm) var(--space-sm);
+        color: var(--color-ink-2);
+        text-decoration: none;
+    }
+    .finder-item[aria-selected='true'] {
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+    }
+    .finder-item:hover { background: var(--color-paper-3); }
+    .finder-item[aria-selected='true']:hover { background: var(--color-accent); }
+    .finder-kind {
+        grid-row: span 2;
+        font-size: var(--text-xs);
+        padding-top: var(--space-3xs);
+        opacity: 0.8;
+    }
+    .finder-title {
+        font-weight: 600;
+        color: inherit;
+    }
+    .finder-hint {
+        font-size: var(--text-xs);
+        opacity: 0.8;
+    }
+    .finder-empty,
+    .finder-help {
+        margin: 0;
+        padding: var(--space-sm) var(--space-lg);
+        font-size: var(--text-xs);
+        color: var(--color-muted);
+    }
+    .finder-help {
+        border-top: var(--rule-hair) solid var(--color-rule);
+    }
+    @media (max-width: 40rem) {
+        .finder { margin-top: var(--space-lg); }
+        .finder-help { display: none; }
+    }
+</style>
+
+<script>
+    function initFinder() {
+        const dialog = document.querySelector<HTMLDialogElement>('[data-finder]');
+        if (!dialog || dialog.dataset.ready === 'true') return;
+        dialog.dataset.ready = 'true';
+
+        const input = dialog.querySelector<HTMLInputElement>('.finder-input')!;
+        const options = Array.from(dialog.querySelectorAll<HTMLAnchorElement>('.finder-item'));
+        const empty = dialog.querySelector<HTMLElement>('.finder-empty')!;
+        let visible = options;
+        let active = 0;
+
+        function setActive(i: number) {
+            if (!visible.length) {
+                input.removeAttribute('aria-activedescendant');
+                return;
+            }
+            active = (i + visible.length) % visible.length;
+            options.forEach((o) => o.setAttribute('aria-selected', 'false'));
+            const el = visible[active];
+            el.setAttribute('aria-selected', 'true');
+            input.setAttribute('aria-activedescendant', el.id);
+            el.scrollIntoView({ block: 'nearest' });
+        }
+
+        function filter() {
+            const terms = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+            visible = options.filter((o) => {
+                const hay = o.dataset.search || '';
+                const ok = terms.every((t) => hay.includes(t));
+                (o.parentElement as HTMLElement).hidden = !ok;
+                return ok;
+            });
+            empty.hidden = visible.length > 0;
+            setActive(0);
+        }
+
+        function open() {
+            if (dialog!.open) return;
+            input.value = '';
+            filter();
+            dialog!.showModal();
+            input.focus();
+        }
+
+        document.querySelectorAll<HTMLElement>('[data-finder-open]').forEach((btn) =>
+            btn.addEventListener('click', open)
+        );
+
+        document.addEventListener('keydown', (ev) => {
+            const t = ev.target as HTMLElement;
+            const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+            if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+                ev.preventDefault();
+                dialog!.open ? dialog!.close() : open();
+            } else if (ev.key === '/' && !typing && !dialog!.open) {
+                ev.preventDefault();
+                open();
+            }
+        });
+
+        input.addEventListener('input', filter);
+        input.addEventListener('keydown', (ev) => {
+            if (ev.key === 'ArrowDown') {
+                ev.preventDefault();
+                setActive(active + 1);
+            } else if (ev.key === 'ArrowUp') {
+                ev.preventDefault();
+                setActive(active - 1);
+            } else if (ev.key === 'Enter') {
+                ev.preventDefault();
+                const el = visible[active];
+                if (el) window.location.href = el.href;
+            }
+        });
+
+        dialog.addEventListener('click', (ev) => {
+            if (ev.target === dialog) dialog.close();
+        });
+        options.forEach((o) =>
+            o.addEventListener('click', () => {
+                if (o.getAttribute('href')?.includes('#')) dialog.close();
+            })
+        );
+    }
+
+    initFinder();
+    document.addEventListener('astro:page-load', initFinder);
+</script>

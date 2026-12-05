@@ -1,307 +1,113 @@
-:root {
-  font-family: var(--font-inter-variable), ui-sans-serif, system-ui, sans-serif;
-  font-optical-sizing: auto;
-}
-
-/* Prevent layout shift caused by scrollbar appearance/disappearance */
-html {
-  overflow-y: scroll;
-  overflow-x: hidden;
-  max-width: 100%;
-  /* Offset anchor jumps for the fixed floating pill nav. */
-  scroll-padding-top: 6rem;
-}
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
-}
+/* Hallmark · shape: Ridge Map, the archive drawn as a 16-bit overworld · genre: atmospheric · theme: custom · redesign: full · job: read · idea: "Every scroll is a fort on a Sahyadri ridge, placed in the order written and as tall as it takes to read; you walk the ridge to choose one" · vibe: "monsoon ridge at dusk, a 16-bit trek"
+ * paper: oklch(17% 0.022 215) night, oklch(95.5% 0.012 165) day · accent: oklch(81% 0.16 78) marigold · display: Jersey 10 · body: Literata · outlier: Noto Serif Devanagari for the Gita verse · hero: the ridge map with a hiker on the newest fort and a game text box for the fort underfoot · nav: wordmark left, a framed game menu right with Scrolls, About, Find and the lamp; sticky, no hairline · footer: the trailhead, socials, RSS and one Gita verse · imagery: the posts' own thumbnails, pixelated as portraits in the text box · signature: the ridge map, a chart of every scroll by order and reading time
+ * axes: dark/pixel/chromatic-marigold · posture: full palette (field basalt, ridge greens, laterite forts, marigold signal) · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V5 · weakest: H, a map plus a list could read as two heroes; the logbook opens below the fold under its own section head */
+/* Hallmark · hero-review: in-thread · 4 findings · 4 resolved · finish-review: subagent · 7 findings · 5 resolved 2 partial · gap: about page below the fold keeps a portfolio order in RPG panels; phone puts Read this scroll below the first screen */
+/* Hallmark · waive 49b · only links inside .cv-prose wrap; chrome and logbook links hold one line · these are source citations in a post's references, named by their publishers; trimming them would misquote the sources */
+/* Hallmark · dismissed 77 · a blog archive and its posts, not a landing strip; the ridge, the logbook and each post are the whole job */
+/* Hallmark · dropped MistBackground glow field and the 3D sloka ring · 29 names the glow; the verses live on as one inscription in the footer */
+/* Hallmark · dropped the RSS callout band · 77 names a thin section; Subscribe via RSS sits in the logbook head and the footer */
+/* Hallmark · reworded "Developed with ❤️ by Anup Jambhekar" to "Anup Jambhekar" · 30a names the emoji */
+/* Hallmark · reworded "{featured.postUrl}" and "{post.postUrl}" to "{post.url}" · the same post links, now built once in src/lib/scrolls.ts */
+/* Hallmark · dropped arrow-right, bookmark, legacy, people, play, rss, saas, search, spark, spatial, scroll, rocket, growth, device, devops, product, cloud, platform · PortfolioIcon glyphs and icon tiles; 30a and 50 name icon decoration, the forts and tents carry the type now */
+/* Hallmark · reworded "Latest Scrolls" to "Every scroll" · the logbook lists every post, not the latest */
+/* Hallmark · reworded "Systems that connect, scale, and create impact." and "The technologies and practices I rely on." to "Skills" and "Craft and tools" · 69 asks for plain section labels; both lines stay as one-line intros */
+/* Hallmark · reworded "Fresh field notes and writing." and "Teams I've built with." to "Latest scrolls" and "Teams I’ve built with" · plain label, and F1 asks for the typographic apostrophe */
+/* Hallmark · dropped stay in the loop · heading of the dropped RSS callout band */
 
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 @config '../../tailwind.config.mjs';
+@import './tokens.css';
+@import './base.css' layer(base);
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --palette-base: #fff;
-  --palette-50: oklch(0.98 0.005 95.9); /* #fafafa */
-  --palette-100: oklch(0.97 0.003 107.8); /* #f5f5f5 */
-  --palette-200: oklch(0.93 0.003 107.8); /* #e5e5e5 */
-  --palette-300: oklch(0.89 0.003 107.8); /* #d4d4d4 */
-  --palette-400: oklch(0.74 0.003 107.8); /* #a3a3a3 */
-  --palette-500: oklch(0.6 0.003 107.8); /* #737373 */
-  --palette-600: oklch(0.5 0.003 107.8); /* #525252 */
-  --palette-700: oklch(0.45 0.003 107.8); /* #404040 */
-  --palette-800: oklch(0.35 0.003 107.8); /* #262626 */
-  --palette-900: oklch(0.3 0.003 107.8); /* #171717 */
-  --palette-950: oklch(0.25 0.003 107.8); /* #0a0a0a */
-
-  /* Brand + surface system (light) */
-  --accent: #f97316; /* orange-500 */
-  --accent-strong: #ea580c; /* orange-600 */
-  --accent-soft: rgba(249, 115, 22, 0.12);
-  --accent-contrast: #fff;
-  --surface: #ffffff;
-  --surface-2: #fafafa;
-  --surface-glass: rgba(255, 255, 255, 0.78);
-  --border-soft: rgba(9, 9, 11, 0.08);
-  --border-strong: rgba(9, 9, 11, 0.14);
-  --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px rgba(9, 9, 11, 0.06);
-  --shadow-card-hover: 0 1px 2px rgba(9, 9, 11, 0.05), 0 14px 40px rgba(9, 9, 11, 0.1);
-  --ring: rgba(249, 115, 22, 0.45);
-  --hero-glow: radial-gradient(60% 60% at 80% 0%, rgba(249, 115, 22, 0.16), transparent 70%);
-}
-
-.dark {
-  --palette-base: #000;
-  --palette-50: oklch(0.25 0.003 107.8); /* #0a0a0a */
-  --palette-100: oklch(0.3 0.003 107.8); /* #171717 */
-  --palette-200: oklch(0.35 0.003 107.8); /* #262626 */
-  --palette-300: oklch(0.4 0.003 107.8); /* #373737 */
-  --palette-400: oklch(0.5 0.003 107.8); /* #525252 */
-  --palette-500: oklch(0.67 0.003 107.8); /* #8a8a8a */
-  --palette-600: oklch(0.74 0.003 107.8); /* #a3a3a3 */
-  --palette-700: oklch(0.89 0.003 107.8); /* #d4d4d4 */
-  --palette-800: oklch(0.93 0.003 107.8); /* #e5e5e5 */
-  --palette-900: oklch(0.97 0.003 107.8); /* #f5f5f5 */
-  --palette-950: oklch(0.98 0.005 95.9); /* #fafafa */
-
-  /* Brand + surface system (dark) */
-  --accent: #ff8a3d;
-  --accent-strong: #ff9a4d;
-  --accent-soft: rgba(255, 138, 61, 0.16);
-  --accent-contrast: #1a1207;
-  --surface: #161616;
-  --surface-2: #121212;
-  --surface-glass: rgba(18, 18, 18, 0.7);
-  --border-soft: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
-  --shadow-card-hover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.6);
-  --ring: rgba(255, 138, 61, 0.55);
-  --hero-glow: radial-gradient(60% 60% at 80% 0%, rgba(255, 138, 61, 0.18), transparent 70%);
-}
-
 @theme inline {
-  --spacing: 4px;
-  --color-white: #fff;
-  --color-black: #000;
-  --color-background: var(--palette-50);
-  --color-foreground: var(--palette-600);
-  --color-muted-foreground: var(--palette-400);
-  --color-headings: var(--palette-800);
-  --color-border: var(--palette-300);
-  --color-accent: var(--accent);
-  --color-accent-strong: var(--accent-strong);
-  --color-surface: var(--surface);
-  --color-surface-2: var(--surface-2);
-
-  --font-sans: var(--font-inter-variable), ui-sans-serif, system-ui, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  --color-background: var(--color-paper);
+  --color-foreground: var(--color-ink-2);
+  --color-muted-foreground: var(--color-muted);
+  --color-headings: var(--color-ink);
+  --color-border: var(--color-rule);
+  --font-sans: var(--font-body);
 }
 
-/* Below-the-fold sections: skip layout/paint until near viewport (less main-thread work before LCP). */
-.cv-defer-layout {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 900px;
+html {
+  scroll-padding-top: var(--space-3xl);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
 
-/* ============================================================================
-   MIST FLOW BACKGROUND SYSTEM
-   ============================================================================ */
-/* The mist flow background is now handled by the MistBackground component */
-
-/* Ensure body doesn't interfere with mist background */
 body {
-  min-height: 100vh;
-  position: relative;
-  overflow-x: hidden;
-  max-width: 100%;
+  min-height: 100dvh;
+  font-feature-settings: 'kern', 'liga';
 }
 
-/* Magical text effects — warm orange accent for both themes */
-.magic-text {
-  background: linear-gradient(45deg, #ff8c00, #f97316, #ffb347, #ff8c00);
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: textShimmer 3s ease-in-out infinite;
+/* ---------- Shared pieces ---------- */
+.pixel-frame {
+  background: var(--color-paper-2);
+  border: var(--rule-pixel) solid var(--color-ink-2);
+  outline: var(--rule-pixel) solid var(--color-paper-2);
+  outline-offset: calc(var(--rule-pixel) * -3);
 }
 
-.dark .magic-text {
-  background: linear-gradient(45deg, #ff8a3d, #ffb347, #ff8a3d);
-  background-size: 200% 200%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  animation: textShimmer 3s ease-in-out infinite;
-}
-
-@keyframes textShimmer {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
-
-/* Removed card effects for cleaner design */
-
-/* Magical scrollbar - warm orange for both themes */
-::-webkit-scrollbar {
-  width: 10px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(45deg, #f97316, #ffb347);
-  border-radius: 6px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: linear-gradient(45deg, #c2410c, #f97316);
-  border-radius: 6px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(45deg, #ea580c, #ff8c00);
-  background-clip: padding-box;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(45deg, #ea580c, #ff8a3d);
-  background-clip: padding-box;
-}
-
-/* Selection — warm orange */
-::selection {
-  background: rgba(249, 115, 22, 0.28);
-  color: #1a1a1a;
-}
-
-.dark ::selection {
-  background: rgba(255, 138, 61, 0.32);
-  color: #fff;
-}
-
-/* Visible focus state for keyboard users */
-:where(a, button, input, [tabindex]):focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-/* ============================================================================
-   PORTFOLIO UI PRIMITIVES
-   ============================================================================ */
-.cv-surface {
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  box-shadow: var(--shadow-card);
-}
-
-.cv-glass {
-  background: var(--surface-glass);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
-  backdrop-filter: blur(12px) saturate(140%);
-  border: 1px solid var(--border-soft);
-}
-
-.cv-card {
-  background: var(--surface);
-  border: 1px solid var(--border-soft);
-  border-radius: 16px;
-  box-shadow: var(--shadow-card);
-  transform: translateZ(0);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, background 0.25s ease;
-}
-
-.cv-card-hover:hover {
-  transform: translateY(-3px) translateZ(0);
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--border-strong);
-}
-
-.cv-chip {
+.btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.8rem;
-  border-radius: 999px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--palette-600);
-  font-size: 0.82rem;
-  line-height: 1;
-  white-space: nowrap;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-
-.dark .cv-chip {
-  color: var(--palette-600);
-}
-
-.cv-chip[data-active='true'] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-contrast);
-}
-
-.cv-chip:hover {
-  border-color: var(--accent);
-  color: var(--accent-strong);
-}
-
-.cv-chip[data-active='true']:hover {
-  color: var(--accent-contrast);
-}
-
-.cv-accent-text {
-  color: var(--accent);
-}
-
-.cv-section-title {
-  font-size: 1.05rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--palette-800);
-}
-
-.cv-spark {
-  color: var(--accent);
-}
-
-.cv-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.78rem;
+  justify-content: center;
+  gap: var(--space-xs);
+  min-height: 48px;
+  padding: var(--space-xs) var(--space-lg);
+  border: var(--rule-pixel) solid var(--color-ink);
+  border-radius: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--accent);
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+.btn-primary:hover { transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(1px); }
+.btn-quiet {
+  background: transparent;
+  color: var(--color-ink);
+  border-color: var(--color-rule);
+}
+.btn-quiet:hover { border-color: var(--color-ink); }
+.btn-quiet:active { background: var(--color-paper-3); }
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+
+.pixel-img {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
-/* Hide horizontal scrollbar on chip rails while keeping scroll */
-.cv-scroll-x {
-  overflow-x: auto;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.cv-scroll-x::-webkit-scrollbar {
-  display: none;
+input[type='search'] { appearance: none; }
+input[type='search']::-webkit-search-cancel-button { appearance: none; }
+
+kbd {
+  font-family: var(--font-body);
+  font-size: var(--text-xs);
+  padding: 0 var(--space-2xs);
+  border: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-muted);
 }
 
-/* Responsive adjustments */
-@media (max-width: 768px) {
-  body::before {
-    background-size: 150px 75px;
-  }
+@media (prefers-reduced-motion: reduce) {
+  .btn { transition: none; }
+  .btn-primary:hover, .btn-primary:active { transform: none; }
 }

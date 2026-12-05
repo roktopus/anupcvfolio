@@ -6,69 +6,46 @@ interface Props {
 const { className = '' } = Astro.props;
 ---
 
-<button
-    type="button"
-    class:list={['theme-toggle cv-glass cv-theme-toggle', className]}
-    aria-label="Switch theme"
->
-    <span class="theme-icon theme-icon-sun" aria-hidden="true">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2"></path>
-            <path d="M12 20v2"></path>
-            <path d="m4.93 4.93 1.41 1.41"></path>
-            <path d="m17.66 17.66 1.41 1.41"></path>
-            <path d="M2 12h2"></path>
-            <path d="M20 12h2"></path>
-            <path d="m6.34 17.66-1.41 1.41"></path>
-            <path d="m19.07 4.93-1.41 1.41"></path>
-        </svg>
-    </span>
-    <span class="theme-icon theme-icon-moon" aria-hidden="true">
-        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
-        </svg>
-    </span>
+<button type="button" class:list={['theme-toggle', className]} aria-label="Switch theme">
+    <svg class="lamp" viewBox="0 0 8 8" width="20" height="20" shape-rendering="crispEdges" aria-hidden="true">
+        <rect class="lamp-flame" x="3" y="0" width="2" height="1"></rect>
+        <rect class="lamp-flame" x="3" y="1" width="2" height="2"></rect>
+        <rect class="lamp-body" x="1" y="4" width="6" height="2"></rect>
+        <rect class="lamp-body" x="2" y="6" width="4" height="1"></rect>
+        <rect class="lamp-wick" x="3" y="3" width="2" height="1"></rect>
+    </svg>
+    <span class="theme-label">Lamp</span>
 </button>
 
 <style>
-    .cv-theme-toggle {
+    .theme-toggle {
         display: inline-flex;
         align-items: center;
-        justify-content: center;
-        width: 38px;
-        height: 38px;
-        border-radius: 999px;
+        gap: var(--space-xs);
+        min-height: 40px;
+        padding: 0 var(--space-sm);
+        background: transparent;
+        border: 0;
+        color: var(--color-ink-2);
+        font-family: var(--font-body);
+        font-size: var(--text-sm);
+        font-weight: 600;
         cursor: pointer;
-        color: var(--palette-700);
-        box-shadow: var(--shadow-card);
-        transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
-    .cv-theme-toggle:hover {
-        color: var(--accent-strong);
-        border-color: var(--border-strong);
-    }
-    .cv-theme-toggle:active {
-        transform: scale(0.96);
-    }
-    .theme-icon {
-        display: inline-flex;
-        line-height: 0;
-    }
-    /* Sun visible in light theme, moon visible in dark theme */
-    .theme-icon-moon {
-        display: none;
-    }
-    :global(html.dark) .theme-icon-sun {
-        display: none;
-    }
-    :global(html.dark) .theme-icon-moon {
-        display: inline-flex;
-    }
-    @media (max-width: 480px) {
-        .cv-theme-toggle {
-            width: 34px;
-            height: 34px;
+    .theme-toggle:hover { background: var(--color-paper-3); color: var(--color-ink); }
+    .lamp-body { fill: var(--color-fort); }
+    .lamp-wick { fill: var(--color-gate); }
+    .lamp-flame { fill: var(--color-muted); opacity: 0.4; }
+    :global(html.dark) .lamp-flame { fill: var(--color-accent); opacity: 1; }
+    @media (max-width: 40rem) {
+        .theme-toggle { padding: 0 var(--space-xs); }
+        .theme-label {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+            white-space: nowrap;
         }
     }
 </style>
@@ -81,10 +58,8 @@ const { className = '' } = Astro.props;
 
         function applyAria() {
             var dark = document.documentElement.classList.contains('dark');
-            var label = dark ? 'Switch to light theme' : 'Switch to dark theme';
             buttons.forEach(function (btn) {
-                btn.setAttribute('aria-label', label);
-            });
+                btn.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');            });
         }
 
         applyAria();
