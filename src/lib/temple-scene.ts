@@ -100,10 +100,12 @@ const sparkFrag = /* glsl */ `
   }
 `;
 
-const MAX = 360;
+const MAX = 180;
 type P = {
   x: number; y: number; vx: number; vy: number;
   life: number; age: number; size: number; intensity: number; // 0..1
+  scatter: number; // per-ember random angle offset so they don't all drift the same way
+  turb: number;    // per-ember turbulence phase
 };
 
 export function mountTemple(canvas: HTMLCanvasElement): () => void {
@@ -284,7 +286,7 @@ export function mountTemple(canvas: HTMLCanvasElement): () => void {
   });
   const points = new THREE.Points(sparkGeo, sparkMat);
   scene.add(points);
-  const particles: P[] = Array.from({ length: MAX }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 1, age: 1, size: 0, intensity: 0 }));
+  const particles: P[] = Array.from({ length: MAX }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 1, age: 1, size: 0, intensity: 0, scatter: 0, turb: 0 }));
   let cursor = 0;
   const wind = { x: 0, y: 0, gust: 0, burstCool: 0 };
   let originX = 0;
@@ -302,11 +304,15 @@ export function mountTemple(canvas: HTMLCanvasElement): () => void {
       p.y = originY + (Math.random() - 0.5) * 4;
       const intensity = 0.35 + Math.pow(Math.random(), 1.6) * 0.65; // mostly dim, a few hot
       p.intensity = intensity;
+      // each ember gets its own random drift angle + turbulence phase so
+      // gusts scatter them in different directions, not all the same way
+      p.scatter = (Math.random() - 0.5) * 2.8; // per-ember spread around the prevailing breeze (±80°)
+      p.turb = Math.random() * 100;
       // hot embers rise faster and live longer; scatter scales with heat
-      const rise = 28 + intensity * 60;
+      const rise = 10 + intensity * 18; // gentle initial rise (fire flicker), not a rocket
       p.vx = (Math.random() - 0.5) * 14;
       p.vy = rise; // upward (world +y = up on screen)
-      p.life = 9 + intensity * 17; // 9s dim .. 26s hot
+      p.life = 24 + intensity * 30; // long-lived so embers cross the whole page before fading
       p.age = 0;
       p.size = 3 + intensity * 4.5;
     }
@@ -362,24 +368,22 @@ export function mountTemple(canvas: HTMLCanvasElement): () => void {
     const t = clock.elapsedTime;
     fireMat.uniforms.uTime.value = t;
     if (!reduce) {
-      // gusty wind: blows left + down across the page from the top-right kund.
-      // Wind builds, peaks, and eases — embers are born in bursts on the peaks,
-      // like real fire sparkles, not a steady water-stream.
+      // embers are carried by a gusty breeze whose prevailing direction is
+      // left+down (across the page from the top-right kund), slowly shifting,
+      // with a per-ember scatter so they spread — not a single thin stream.
       const gust = 0.5 + 0.5 * Math.sin(t * 0.07);
-      const targetWindX = -(52 + Math.sin(t * 0.13) * 28) * (0.5 + gust);
-      const targetWindY = -(58 + Math.sin(t * 0.11) * 18) * (0.55 + gust);
-      wind.x += (targetWindX - wind.x) * 0.015;
-      wind.y += (targetWindY - wind.y) * 0.02;
+      const prevail = Math.PI + 0.35 + Math.sin(t * 0.05) * 0.5 + Math.sin(t * 0.13) * 0.25; // left + down, drifting
+      const windSpeed = (85 + Math.sin(t * 0.11) * 40) * (0.55 + gust); // strong — sweeps embers across the page
       wind.gust = gust;
       wind.burstCool -= dt;
       if (wind.burstCool <= 0 && gust > 0.62) {
         // a burst: count scales with gust strength, then a cooldown
-        spawn(10 + Math.round(gust * 16));
-        wind.burstCool = 0.35 + Math.random() * 0.5;
-      } else if (wind.burstCool <= 0 && Math.random() < 0.18) {
+        spawn(5 + Math.round(gust * 7));
+        wind.burstCool = 0.45 + Math.random() * 0.6;
+      } else if (wind.burstCool <= 0 && Math.random() < 0.16) {
         // low idle sparkle so the fire never looks dead
-        spawn(1 + Math.round(Math.random() * 2));
-        wind.burstCool = 0.2;
+        spawn(1);
+        wind.burstCool = 0.25;
       }
       for (let i = 0; i < MAX; i++) {
         const p = particles[i];
@@ -389,17 +393,17 @@ export function mountTemple(canvas: HTMLCanvasElement): () => void {
           sizeArr[i] = 0;
           continue;
         }
-        // hot phase: a brief buoyant flicker upward (0..hotFrac of life).
-        // cool phase: wind takes over and carries the ember down + left,
-        // across the whole page content where it lingers and fades.
-        const hotFrac = 0.08 + p.intensity * 0.1;
+        // brief hot flicker upward, then the breeze carries the ember off
+        // across the page in a direction that varies per ember + over time.
+        const hotFrac = 0.05 + p.intensity * 0.05;
         const heat = p.age < hotFrac ? 1 - p.age / hotFrac : 0;
-        const buoy = heat * (16 + p.intensity * 22); // small upward flicker
-        // wind influence grows as the ember cools — strong, so embers sweep
-        // across the page instead of vanishing off the top
-        const windPull = (1 - heat) * 1.2 + 0.25;
-        p.vx += (wind.x - p.vx) * Math.min(1, dt * 0.9 * windPull);
-        p.vy += ((wind.y - buoy) - p.vy) * Math.min(1, dt * 0.9 * windPull);
+        const buoy = heat * (8 + p.intensity * 12); // gentle upward flicker
+        const dir = prevail + p.scatter + Math.sin(t * 1.1 + p.turb) * 0.22;
+        const wx = Math.cos(dir) * windSpeed;
+        const wy = Math.sin(dir) * windSpeed * 0.7 - 8 * (0.5 + gust); // settle bias
+        const windPull = (1 - heat) * 1.1 + 0.3;
+        p.vx += (wx - p.vx) * Math.min(1, dt * 0.8 * windPull);
+        p.vy += ((wy - buoy) - p.vy) * Math.min(1, dt * 0.8 * windPull);
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         posArr[i * 3] = p.x;

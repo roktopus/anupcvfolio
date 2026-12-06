@@ -93,9 +93,16 @@
     import { mountTemple } from '@/lib/temple-scene';
     import { GITA_SLOKAS } from '@/data/gita-slokas';
 
+    // Track every timer + the WebGL cleanup so we can tear them all down on
+    // page swap (view transitions) or unload — otherwise repeated mounts leak
+    // WebGL contexts, materials, and timers across SPA navigations.
+    const teardownFns: Array<() => void> = [];
+    let cycleTimer: number | undefined;
+
     const canvas = document.getElementById('temple-canvas') as HTMLCanvasElement | null;
     if (canvas) {
-        mountTemple(canvas);
+        const cleanup = mountTemple(canvas);
+        teardownFns.push(cleanup);
     }
 
     const line = document.querySelector<HTMLElement>('[data-ink-line]');
@@ -116,7 +123,8 @@
             setVerse();
             if (!reduce && shown()) {
                 line.classList.add('is-resting');
-                setInterval(setVerse, 18000);
+                const id = window.setInterval(setVerse, 18000);
+                teardownFns.push(() => window.clearInterval(id));
             }
         } else {
             const cycle = () => {
@@ -126,12 +134,25 @@
                 requestAnimationFrame(() =>
                     requestAnimationFrame(() => line.classList.replace('is-emerging', 'is-resting'))
                 );
-                window.setTimeout(() => {
+                cycleTimer = window.setTimeout(() => {
                     line.classList.replace('is-resting', 'is-leaving');
-                    window.setTimeout(cycle, 1500);
+                    cycleTimer = window.setTimeout(cycle, 1500);
                 }, 16500);
             };
             cycle();
+            teardownFns.push(() => {
+                if (cycleTimer !== undefined) window.clearTimeout(cycleTimer);
+                cycleTimer = undefined;
+            });
         }
     }
+
+    const teardown = () => {
+        teardownFns.forEach((fn) => fn());
+        teardownFns.length = 0;
+    };
+    // Astro view transitions: clean up the old page's canvas/timers before swap.
+    document.addEventListener('astro:before-swap', teardown, { once: true });
+    // Fallback for non-view-transition navigations / browser unload.
+    window.addEventListener('pagehide', teardown, { once: true });
 </script>
