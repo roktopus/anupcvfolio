@@ -65,7 +65,7 @@ const description = entry.data.seo?.description ?? '';
       <!-- Article header -->
       <header class="cv-article-head flex flex-col gap-4">
         <div class="flex items-center gap-3 flex-wrap">
-          <span class="cv-cat-tag">{category.toUpperCase()}</span>
+          <span class="cv-cat-tag">{category}</span>
           <span class="cv-article-meta-inline text-sm text-muted-foreground flex items-center gap-2 flex-wrap">
             <span class="flex items-center gap-1.5">
               <PortfolioIcon name="bookmark" size={14} />
@@ -323,9 +323,8 @@ const description = entry.data.seo?.description ?? '';
       border-radius: 6px;
       background: var(--accent-soft);
       color: var(--accent-strong);
-      font-size: 0.7rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
+      font-size: 0.75rem;
+      font-weight: 600;
     }
     .dark .cv-cat-tag {
       color: var(--accent);

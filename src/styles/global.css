@@ -50,7 +50,8 @@ html {
   --shadow-card: 0 1px 2px rgba(9, 9, 11, 0.04), 0 8px 24px rgba(9, 9, 11, 0.06);
   --shadow-card-hover: 0 1px 2px rgba(9, 9, 11, 0.05), 0 14px 40px rgba(9, 9, 11, 0.1);
   --ring: rgba(249, 115, 22, 0.45);
-  --hero-glow: radial-gradient(60% 60% at 80% 0%, rgba(249, 115, 22, 0.16), transparent 70%);
+  /* L 0.54 resolves near #6f6f6d, about 5:1 on white. palette-500 (L 0.6) renders too light. */
+  --muted-ink: oklch(0.54 0.003 107.8);
 }
 
 .dark {
@@ -80,7 +81,7 @@ html {
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.5);
   --shadow-card-hover: 0 1px 2px rgba(0, 0, 0, 0.5), 0 18px 48px rgba(0, 0, 0, 0.6);
   --ring: rgba(255, 138, 61, 0.55);
-  --hero-glow: radial-gradient(60% 60% at 80% 0%, rgba(255, 138, 61, 0.18), transparent 70%);
+  --muted-ink: var(--palette-500);
 }
 
 @theme inline {
@@ -89,7 +90,7 @@ html {
   --color-black: #000;
   --color-background: var(--palette-50);
   --color-foreground: var(--palette-600);
-  --color-muted-foreground: var(--palette-400);
+  --color-muted-foreground: var(--muted-ink);
   --color-headings: var(--palette-800);
   --color-border: var(--palette-300);
   --color-accent: var(--accent);
@@ -99,6 +100,11 @@ html {
 
   --font-sans: var(--font-inter-variable), ui-sans-serif, system-ui, sans-serif,
     'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+/* Tailwind resolves this utility to a palette step at build time. Keep it on the live token. */
+.text-muted-foreground {
+  color: var(--muted-ink);
 }
 
 /* Below-the-fold sections: skip layout/paint until near viewport (less main-thread work before LCP). */
@@ -233,7 +239,8 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 0.35rem 0.8rem;
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
   border-radius: 999px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
