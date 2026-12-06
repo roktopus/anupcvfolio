@@ -4,15 +4,13 @@ import { type Seo } from '@/lib/constants';
 import Header from '@/components/partials/Header.astro';
 import Footer from '@/components/partials/Footer.astro';
 import Head from '@/components/partials/Head.astro';
-import MistBackground from '@/components/MistBackground.astro';
+import TempleBackground from '@/components/TempleBackground.astro';
 
 interface Props {
     seo?: Seo;
-    /** Hide the 3D sloka field / soften mist for long-form reading pages. */
-    quietBackground?: boolean;
 }
 
-const { seo, quietBackground = false } = Astro.props;
+const { seo } = Astro.props;
 ---
 
 <html lang="en">
@@ -20,9 +18,9 @@ const { seo, quietBackground = false } = Astro.props;
         <slot name="head" />
     </Head>
     <body class="text-foreground pb-12">
-        <MistBackground quiet={quietBackground} />
+        <TempleBackground />
         <Header />
-        <main class="pt-24 relative z-10 isolate transform-gpu">
+        <main class="cv-page relative z-10 isolate transform-gpu">
             <slot />
         </main>
         <Footer class="relative z-10 transform-gpu" />

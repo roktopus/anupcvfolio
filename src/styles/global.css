@@ -8,8 +8,25 @@ html {
   overflow-y: scroll;
   overflow-x: hidden;
   max-width: 100%;
-  /* Offset anchor jumps for the fixed floating pill nav. */
-  scroll-padding-top: 6rem;
+  /* Temple + verse sit in the top corner. Shared with the R3F scene. */
+  --temple-size: 140px;
+  --temple-right: 18px;
+  --temple-top: 18px;
+  scroll-padding-top: 1.25rem;
+}
+@media (max-width: 900px) {
+  :root {
+    --temple-size: 96px;
+    --temple-right: 14px;
+    --temple-top: 20px;
+  }
+}
+@media (max-width: 640px) {
+  :root {
+    --temple-size: 72px;
+    --temple-right: 10px;
+    --temple-top: 12px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   html {
@@ -113,10 +130,10 @@ html {
   contain-intrinsic-size: auto 900px;
 }
 
-/* ============================================================================
-   MIST FLOW BACKGROUND SYSTEM
-   ============================================================================ */
-/* The mist flow background is now handled by the MistBackground component */
+/* Page ground and the ink temple live in MistBackground. */
+.cv-page {
+  padding-top: 0;
+}
 
 /* Ensure body doesn't interfere with mist background */
 body {

@@ -1,0 +1,137 @@
+---
+// 3D ink-wash ground. A Hindu temple sits in the top corner with a fire
+// shader at its heart. Each Gita sloka rises out of that fire, and orange
+// sparks drift on the wind across the whole page background.
+---
+
+<link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@600;700&display=swap"
+/>
+
+<div class="cv-ground" aria-hidden="true"></div>
+<canvas id="temple-canvas" aria-hidden="true"></canvas>
+<p class="cv-verse" data-ink-line aria-hidden="true"></p>
+
+<style>
+    .cv-ground {
+        position: absolute;
+        inset: 0;
+        min-height: 100%;
+        z-index: 0;
+        pointer-events: none;
+        background: linear-gradient(180deg, var(--palette-50), var(--palette-100));
+    }
+    :global(html.dark) .cv-ground {
+        background: linear-gradient(180deg, #0e0e0e, #161616);
+    }
+
+    #temple-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 1;
+        pointer-events: none;
+    }
+
+    .cv-verse {
+        position: fixed;
+        z-index: 5;
+        top: calc(var(--temple-top) + var(--temple-size) * 0.5);
+        right: calc(var(--temple-right) + var(--temple-size) + 1.1rem);
+        transform: translate(0, -50%);
+        margin: 0;
+        max-width: min(40rem, calc(100vw - 22rem));
+        text-align: right;
+        white-space: pre-line;
+        font-family: 'Noto Serif Devanagari', 'Noto Serif', serif;
+        font-weight: 600;
+        font-size: 0.92rem;
+        line-height: 1.45;
+        color: var(--palette-800);
+        pointer-events: none;
+        opacity: 0;
+        transition: transform 1.25s cubic-bezier(0.16, 1.2, 0.3, 1),
+                    opacity 1.25s ease-out,
+                    filter 1.25s ease-out,
+                    clip-path 1.25s cubic-bezier(0.16, 1.2, 0.3, 1);
+        will-change: transform, opacity, filter;
+    }
+    .cv-verse.is-emerging {
+        transform: translate(2.4rem, -50%);
+        opacity: 0;
+        filter: blur(7px);
+        clip-path: inset(0 0 0 96%);
+    }
+    .cv-verse.is-resting {
+        transform: translate(0, -50%);
+        opacity: 0.92;
+        filter: blur(0);
+        clip-path: inset(0 0 0 0);
+    }
+    .cv-verse.is-leaving {
+        transform: translate(-1.4rem, calc(-50% - 0.5rem));
+        opacity: 0;
+        filter: blur(4px);
+        transition: transform 1.4s ease-in, opacity 1.4s ease-in, filter 1.4s ease-in;
+    }
+
+    @media (max-width: 900px) {
+        .cv-verse { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .cv-verse { transition: opacity 0.6s linear; }
+        .cv-verse.is-emerging { opacity: 0; filter: none; }
+        .cv-verse.is-resting { opacity: 0.78; filter: none; }
+        .cv-verse.is-leaving { transform: translate(0, -50%); opacity: 0; }
+    }
+</style>
+
+<script>
+    import { mountTemple } from '@/lib/temple-scene';
+    import { GITA_SLOKAS } from '@/data/gita-slokas';
+
+    const canvas = document.getElementById('temple-canvas') as HTMLCanvasElement | null;
+    if (canvas) {
+        mountTemple(canvas);
+    }
+
+    const line = document.querySelector<HTMLElement>('[data-ink-line]');
+    if (line) {
+        const verses = GITA_SLOKAS.map((sloka) => sloka.replace(/।\s*/gu, '।\n').trim());
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const narrow = window.matchMedia('(max-width: 900px)');
+        let index = 0;
+
+        const setVerse = () => {
+            line.textContent = verses[index % verses.length] ?? '';
+            index += 1;
+        };
+
+        const shown = () => !narrow.matches;
+
+        if (reduce || !shown()) {
+            setVerse();
+            if (!reduce && shown()) {
+                line.classList.add('is-resting');
+                setInterval(setVerse, 18000);
+            }
+        } else {
+            const cycle = () => {
+                setVerse();
+                line.classList.remove('is-resting', 'is-leaving');
+                line.classList.add('is-emerging');
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => line.classList.replace('is-emerging', 'is-resting'))
+                );
+                window.setTimeout(() => {
+                    line.classList.replace('is-resting', 'is-leaving');
+                    window.setTimeout(cycle, 1500);
+                }, 16500);
+            };
+            cycle();
+        }
+    }
+</script>

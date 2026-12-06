@@ -1,9 +1,8 @@
 ---
-// Background: soft mist + whole Gita slokas inscribed on a 3D rotating ring.
-// CSS rotateY on a compositor layer (LOTR-style orbiting script).
-// Desktop-only, paused when the tab is hidden, respects prefers-reduced-motion.
+// Ink-wash ground. A Hindu temple sits in the top corner. Each sloka
+// springs out of it and stays readable, while a few orange sparks rise
+// off the finial, hang, and then go out.
 interface Props {
-    /** Hide the 3D sloka field and soften mist (article reading mode). */
     quiet?: boolean;
 }
 
@@ -15,221 +14,200 @@ const { quiet = false } = Astro.props;
     href="https://fonts.googleapis.com/css2?family=Noto+Serif+Devanagari:wght@600;700&display=swap"
 />
 
-<!-- Scrolls with page: absolute fill of body (see global.css body position) -->
-<div
-    class:list={['mist-bg-root', quiet && 'mist-bg-root--quiet']}
-    data-quiet={quiet ? 'true' : undefined}
-    aria-hidden="true"
->
-    <div class="stage"></div>
+<div class:list={['ink-ground', quiet && 'ink-ground--quiet']} aria-hidden="true">
+    <div class="ink-field">
+        <canvas class="sparks" aria-hidden="true"></canvas>
+        <svg class="temple" viewBox="0 0 200 230" fill="none">
+            <defs>
+                <filter id="ink-tooth" x="-8%" y="-8%" width="116%" height="116%">
+                    <feTurbulence
+                        type="fractalNoise"
+                        baseFrequency="0.04 0.06"
+                        numOctaves="2"
+                        seed="3"
+                        result="paper"
+                    />
+                    <feDisplacementMap
+                        in="SourceGraphic"
+                        in2="paper"
+                        scale="2.4"
+                        xChannelSelector="R"
+                        yChannelSelector="G"
+                    />
+                </filter>
+                <filter id="ink-soft" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="5" />
+                </filter>
+            </defs>
 
-    <!-- Mist particles -->
-    <div class="mist">
-        <span class="particle"></span>
-        <span class="particle layer2"></span>
-        <span class="particle"></span>
-        <span class="particle layer2"></span>
-        <span class="particle"></span>
-        <span class="particle layer2"></span>
+            <g class="wash" filter="url(#ink-soft)">
+                <ellipse cx="100" cy="214" rx="78" ry="12" fill="currentColor" opacity="0.18" />
+            </g>
+
+            <g filter="url(#ink-tooth)" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 208 H178 V218 H22 Z" fill="currentColor" opacity="0.28" stroke="none" />
+                <path d="M34 196 H166 V208 H34 Z" fill="currentColor" opacity="0.22" stroke="none" />
+                <path d="M46 184 H154 V196 H46 Z" fill="currentColor" opacity="0.18" stroke="none" />
+
+                <path d="M58 184 V158 M78 184 V150 M122 184 V150 M142 184 V158" stroke-width="3.2" opacity="0.4" />
+                <path d="M50 162 Q100 146 150 162" stroke-width="5" opacity="0.55" />
+
+                <path d="M86 156 H114 V184 H86 Z" fill="currentColor" opacity="0.72" stroke="none" />
+                <path d="M82 156 H118 M84 184 H116" stroke-width="2" opacity="0.45" />
+
+                <path d="M48 160 C42 132 50 112 62 108 C56 132 58 150 64 160 Z" fill="currentColor" opacity="0.28" stroke="none" />
+                <path d="M152 160 C158 132 150 112 138 108 C144 132 142 150 136 160 Z" fill="currentColor" opacity="0.28" stroke="none" />
+                <path d="M62 112 V128 M138 112 V128" stroke-width="2" opacity="0.35" />
+
+                <path
+                    d="M72 158 C64 118 70 70 100 36 C130 70 136 118 128 158 Z"
+                    fill="currentColor"
+                    opacity="0.16"
+                    stroke="none"
+                />
+                <path d="M74 156 C66 116 74 68 100 38" stroke-width="5.5" opacity="0.62" />
+                <path d="M126 156 C134 116 126 68 100 38" stroke-width="3" opacity="0.32" />
+                <path d="M78 142 H122" stroke-width="2.4" opacity="0.4" />
+                <path d="M82 128 H118" stroke-width="2.3" opacity="0.36" />
+                <path d="M86 114 H114" stroke-width="2.2" opacity="0.32" />
+                <path d="M90 100 H110" stroke-width="2" opacity="0.28" />
+                <path d="M94 86 H106" stroke-width="1.8" opacity="0.24" />
+
+                <ellipse cx="100" cy="44" rx="16" ry="6.5" fill="currentColor" opacity="0.4" stroke="none" />
+                <path d="M88 44 V39 M94 46 V38 M100 47 V37 M106 46 V38 M112 44 V39" stroke-width="1.6" opacity="0.55" />
+                <path d="M93 40 Q91 28 100 24 Q109 28 107 40" fill="currentColor" opacity="0.75" stroke="none" />
+                <path d="M100 24 V14" stroke-width="2" opacity="0.7" />
+                <circle cx="100" cy="12" r="3" fill="var(--accent)" stroke="none" />
+            </g>
+        </svg>
+        <p class="inscription" data-ink-line></p>
     </div>
 </div>
 
-{
-    !quiet && (
-        <div class="rune-space">
-            <div class="rune-world"></div>
-        </div>
-    )
-}
-
 <style>
-    /* Theme variables are defined on :root/.dark to avoid first-paint mismatch */
-    :global(:root) {
-        --bg-1: #fbf7f2;
-        --bg-2: #ffffff;
-        --mist-color: rgba(249, 115, 22, 0.12);
-        --mist-color-2: rgba(255, 176, 80, 0.08);
-        --ui-color: #7a4a12;
-        --spark-a: rgba(255, 170, 60, 0.9);
-        --spark-b: rgba(249, 115, 22, 0.85);
-    }
-    :global(html.dark) {
-        --bg-1: #0c0c0d;
-        --bg-2: #161616;
-        --mist-color: rgba(255, 138, 61, 0.12);
-        --mist-color-2: rgba(255, 110, 40, 0.08);
-        --ui-color: #ffb37a;
-        --spark-a: rgba(255, 170, 90, 0.85);
-        --spark-b: rgba(255, 138, 61, 0.8);
-    }
-
-    /* Fills document height; scrolls with in-flow content (not fixed to viewport). */
-    .mist-bg-root {
+    .ink-ground {
         position: absolute;
         inset: 0;
-        width: 100%;
         min-height: 100%;
         pointer-events: none;
         z-index: 0;
-        overflow: hidden;
+        background: linear-gradient(180deg, var(--palette-50), var(--palette-100));
     }
 
-    /* Gradient background layer */
-    .stage {
+    .ink-field {
         position: absolute;
-        inset: 0;
-        background: linear-gradient(to bottom, var(--bg-2), var(--bg-1));
         z-index: 1;
+        top: 0;
+        right: 0;
+        left: 0;
+        height: 10rem;
+        color: var(--palette-800);
+        pointer-events: none;
     }
 
-    /* Own compositor layer, not inside the scrolling page shell. */
-    .rune-space {
-        position: fixed;
+    .sparks {
+        position: absolute;
         inset: 0;
-        z-index: 3;
+        width: 100%;
+        height: 100%;
         pointer-events: none;
-        perspective: 2600px;
-        perspective-origin: 50% 50%;
-        overflow: hidden;
-        isolation: isolate;
-        contain: layout style;
-        transform: translateZ(0);
-        backface-visibility: hidden;
     }
-    .rune-world {
+
+    .temple {
         position: absolute;
-        inset: 0;
-        transform-style: preserve-3d;
-        transform-origin: 50% 50%;
-        will-change: transform;
-        animation: stotra-spin 42s linear infinite;
-        animation-play-state: running;
+        z-index: 1;
+        top: 1.25rem;
+        right: 1rem;
+        width: 7.25rem;
+        height: 7.5rem;
     }
-    @keyframes stotra-spin {
-        from {
-            transform: rotateY(0deg);
-        }
-        to {
-            transform: rotateY(-360deg);
-        }
+
+    .wash {
+        transform-origin: 50% 78%;
+        animation: ink-breath 32s ease-in-out infinite alternate;
     }
-    /* JS-created spans are outside Astro's scoped attribute; keep them global. */
-    :global(.rune) {
+
+    .inscription {
         position: absolute;
-        left: 50%;
-        top: 50%;
+        top: 1.25rem;
+        height: 7.5rem;
+        left: calc(50% + 9.5rem);
+        right: calc(1rem + 7.25rem + 1rem);
         margin: 0;
-        color: var(--accent);
-        font-family:
-            'Noto Serif Devanagari', 'Devanagari MT', 'Sanskrit Text',
-            'ITF Devanagari', 'Shobhika', 'Noto Sans Devanagari', serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        white-space: pre-line;
+        font-family: 'Noto Serif Devanagari', 'Noto Serif', serif;
         font-weight: 600;
-        line-height: 1;
-        white-space: nowrap;
-        pointer-events: none;
-        transform-origin: left center;
-        -webkit-backface-visibility: hidden;
-        backface-visibility: hidden;
+        font-size: 0.9rem;
+        line-height: 1.45;
+        z-index: 1;
+        color: var(--palette-800);
+        opacity: 0;
     }
-    :global(html:not(.dark)) .rune-space {
-        opacity: 0.72;
+
+    .ink-ground--quiet .ink-field {
+        opacity: 0.45;
+    }
+    .ink-ground--quiet .wash {
+        animation: none;
+    }
+
+    :global(html.dark) .ink-field {
+        opacity: 0.88;
+    }
+
+    @keyframes ink-breath {
+        from { opacity: 0.65; }
+        to { opacity: 1; }
+    }
+
+    @media (max-width: 900px) {
+        .inscription,
+        .sparks {
+            display: none;
+        }
+        .ink-field {
+            left: auto;
+            top: 1.25rem;
+            right: 0.75rem;
+            width: 4.5rem;
+            height: 5rem;
+        }
+        .temple {
+            top: 0;
+            right: 0;
+            width: 4.5rem;
+            height: 5rem;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .ink-field {
+            width: 3.15rem;
+            height: 3.6rem;
+            opacity: 0.8;
+        }
+        .temple {
+            width: 3.15rem;
+            height: 3.6rem;
+        }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .rune-space {
-            opacity: 0.4;
-        }
-        .rune-world {
+        .wash,
+        .inscription {
             animation: none;
         }
-        .particle {
-            animation: none;
-        }
-    }
-    @media (max-width: 767px) {
-        .rune-space,
-        .mist {
+        .sparks {
             display: none;
         }
-    }
-
-    /* Article reading mode: no runes, quieter mist over static gradient. */
-    .mist-bg-root--quiet .mist {
-        opacity: 0.35;
-    }
-    .mist-bg-root--quiet .particle {
-        animation: none;
-        opacity: 0.12;
-    }
-    .mist-bg-root--quiet .particle.layer2 {
-        opacity: 0.08;
-    }
-
-    /* Viewport-fixed so huge blurs are not re-composited on every scroll. */
-    .mist {
-        position: fixed;
-        inset: 0;
-        pointer-events: none;
-        z-index: 2;
-    }
-
-    /* Mist particles — light wisps, softer blur, faster float via JS duration */
-    .particle {
-        position: absolute;
-        width: 56vmax;
-        height: 42vmax;
-        background:
-            radial-gradient(
-                56% 44% at 42% 58%,
-                rgba(0, 0, 0, 0) 0%,
-                var(--mist-color) 10%,
-                var(--mist-color) 18%,
-                rgba(0, 0, 0, 0) 76%
-            ),
-            radial-gradient(
-                48% 40% at 62% 46%,
-                rgba(0, 0, 0, 0) 0%,
-                var(--mist-color-2) 12%,
-                var(--mist-color-2) 20%,
-                rgba(0, 0, 0, 0) 74%
-            ),
-            radial-gradient(
-                52% 42% at 48% 40%,
-                rgba(0, 0, 0, 0) 0%,
-                var(--mist-color) 14%,
-                var(--mist-color) 22%,
-                rgba(0, 0, 0, 0) 72%
-            );
-        border-radius: 50% / 60%;
-        filter: blur(92px);
-        animation: float linear infinite;
-        animation-direction: alternate;
-        opacity: 0.26;
-        contain: paint;
-    }
-
-    :global(html.is-scrolling) .particle {
-        animation-play-state: paused;
-    }
-    .particle.layer2 {
-        width: 56vmax;
-        height: 40vmax;
-        filter: blur(128px);
-        opacity: 0.18;
-        animation-duration: calc(var(--dur, 120s) * 1.25);
-        animation-direction: alternate;
-    }
-
-    /* Mist floating animation */
-    @keyframes float {
-        from {
-            transform: translate3d(var(--x1), var(--y1), 0)
-                rotate(var(--r1, 0deg)) scale(var(--sx1, 1), var(--sy1, 1));
-        }
-        to {
-            transform: translate3d(var(--x2), var(--y2), 0)
-                rotate(var(--r2, 22deg))
-                scale(var(--sx2, 1.2), var(--sy2, 1.14));
+        .inscription {
+            opacity: 0.72;
+            filter: none;
+            transform: none;
         }
     }
 </style>
@@ -237,421 +215,183 @@ const { quiet = false } = Astro.props;
 <script>
     import { GITA_SLOKAS } from '@/data/gita-slokas';
 
-    // --------------------------
-    // MIST PARTICLE SETUP
-    // --------------------------
-    const parts = document.querySelectorAll('.particle');
-    const rand = (min: number, max: number) =>
-        Math.random() * (max - min) + min;
-    parts.forEach((p) => {
-        const element = p as HTMLElement;
-        const spread = () => rand(-0.28, 1.28) * 100 + '%';
-        element.style.setProperty('--x1', spread());
-        element.style.setProperty('--y1', spread());
-        element.style.setProperty('--x2', spread());
-        element.style.setProperty('--y2', spread());
-        element.style.setProperty('--r1', rand(-8, 8) + 'deg');
-        element.style.setProperty('--r2', rand(8, 22) + 'deg');
-        element.style.setProperty('--sx1', rand(0.9, 1.05).toString());
-        element.style.setProperty('--sy1', rand(0.9, 1.05).toString());
-        element.style.setProperty('--sx2', rand(1.05, 1.2).toString());
-        element.style.setProperty('--sy2', rand(1.05, 1.2).toString());
-        element.style.animationDuration = rand(28, 42) + 's';
-        element.style.animationDelay = -rand(0, 22) + 's';
-    });
+    const line = document.querySelector<HTMLElement>('[data-ink-line]');
+    const field = document.querySelector<HTMLElement>('.ink-field');
+    const canvas = document.querySelector<HTMLCanvasElement>('.sparks');
+    const ctx = canvas?.getContext('2d') ?? null;
 
-    // --------------------------
-    // 3D SLOKA FIELD (desktop / tablet only)
-    // --------------------------
-    const DESKTOP_QUERY = '(min-width: 768px)';
-    const aksaraSegmenter = new Intl.Segmenter('sa', {
-        granularity: 'grapheme',
-    });
+    if (line && field && canvas && ctx) {
+        const verses = GITA_SLOKAS.map((sloka) => sloka.replace(/।\s*/gu, '।\n').trim());
+        const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const narrow = window.matchMedia('(max-width: 900px)');
+        let index = 0;
 
-    function graphemesOf(text: string): string[] {
-        return [...aksaraSegmenter.segment(text)].map(({ segment }) => segment);
-    }
-
-    /** Keep virama conjuncts and matras on one aksara so they are not split apart. */
-    function aksarasOf(text: string): string[] {
-        const raw = graphemesOf(text);
-        const out: string[] = [];
-        const combining = /^[\u093A-\u094F\u0951-\u0957\u0962\u0963\u094D]/u;
-        for (const glyph of raw) {
-            if (
-                out.length &&
-                (out[out.length - 1].endsWith('\u094d') || combining.test(glyph))
-            ) {
-                out[out.length - 1] += glyph;
-            } else {
-                out.push(glyph);
-            }
-        }
-        return out;
-    }
-
-    function wrapSloka(sloka: string): string {
-        const body = sloka.replace(/^[।॥\s]+|[।॥\s]+$/g, '').trim();
-        return `॥ ${body} ॥`;
-    }
-
-    function remToPx(size: string): number {
-        const value = parseFloat(size);
-        if (size.endsWith('rem')) return value * 16;
-        return value;
-    }
-
-    function measureAksara(
-        probe: HTMLElement,
-        glyph: string,
-        size: string
-    ): { glyph: string; isSpace: boolean; width: number } {
-        const isSpace = /^\s+$/.test(glyph);
-        probe.style.fontSize = size;
-        probe.textContent = isSpace ? '\u00A0' : glyph;
-        return {
-            glyph,
-            isSpace,
-            width: Math.max(probe.getBoundingClientRect().width, 8),
+        const paint = () => {
+            line.textContent = verses[index % verses.length] ?? '';
+            index += 1;
         };
-    }
 
-    function placeInscription(
-        world: HTMLElement,
-        probe: HTMLElement,
-        line: string,
-        opts: {
-            radius: number;
-            y: number;
-            size: string;
-            opacity: number;
-            startAngle: number;
-        }
-    ) {
-        const glyphs = aksarasOf(line);
-        if (!glyphs.length) return;
-        const degPerPx = 180 / (Math.PI * opts.radius);
-        const gap = remToPx(opts.size) * 0.04;
-        const measured = glyphs.map((glyph) => {
-            const { isSpace, width } = measureAksara(probe, glyph, opts.size);
-            return {
-                glyph,
-                isSpace,
-                step: (width + gap) * degPerPx,
+        paint();
+
+        const shown = () => getComputedStyle(line).display !== 'none' && !narrow.matches;
+
+        if (!reduce && shown()) {
+            const HOLD = 16;
+            const stiffness = 210;
+            const damping = 24;
+            type Spark = {
+                x: number;
+                y: number;
+                vx: number;
+                vy: number;
+                age: number;
+                life: number;
+                size: number;
+                fadeAt: number;
             };
-        });
-        const total = measured.reduce((sum, item) => sum + item.step, 0);
-        let angle = opts.startAngle - total / 2;
-        for (const { glyph, isSpace, step } of measured) {
-            if (!isSpace) {
-                const el = document.createElement('span');
-                el.className = 'rune';
-                el.textContent = glyph;
-                el.style.position = 'absolute';
-                el.style.left = '50%';
-                el.style.top = '50%';
-                el.style.fontSize = opts.size;
-                el.style.opacity = String(opts.opacity);
-                el.style.transformOrigin = 'left center';
-                el.dataset.angle = String(angle);
-                el.style.transform = `translateY(-50%) rotateY(${angle}deg) translateZ(${opts.radius}px)`;
-                world.appendChild(el);
-            }
-            angle += step;
-        }
-    }
+            const sparks: Spark[] = [];
+            let mode: 'enter' | 'hold' | 'leave' = 'enter';
+            let x = 28;
+            let vx = 0;
+            let opacity = 0;
+            let ov = 0;
+            let driftY = 0;
+            let driftV = 0;
+            let held = 0;
+            let last = performance.now();
 
-    function placeSloka(
-        world: HTMLElement,
-        probe: HTMLElement,
-        sloka: string,
-        opts: {
-            radius: number;
-            size: string;
-            opacity: number;
-            startAngle: number;
-        }
-    ) {
-        placeInscription(world, probe, wrapSloka(sloka), {
-            radius: opts.radius,
-            y: 0,
-            size: opts.size,
-            opacity: opts.opacity,
-            startAngle: opts.startAngle,
-        });
-    }
+            const accent = () =>
+                getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#f97316';
 
-    function initRuneField() {
-        if (document.querySelector('.mist-bg-root--quiet')) return;
-        const space = document.querySelector<HTMLElement>('.rune-space');
-        const worldEl = document.querySelector<HTMLElement>('.rune-world');
-        if (!space || !worldEl) return;
-        if (!window.matchMedia(DESKTOP_QUERY).matches) return;
-        if (space.dataset.bound === 'true') return;
-        space.dataset.bound = 'true';
+            const fit = () => {
+                const rect = field.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.max(1, Math.round(rect.width * dpr));
+                canvas.height = Math.max(1, Math.round(rect.height * dpr));
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            };
 
-        const world: HTMLElement = worldEl;
-        const host: HTMLElement = space;
-        const reduceMotion = window.matchMedia(
-            '(prefers-reduced-motion: reduce)'
-        ).matches;
-        if (!GITA_SLOKAS.length) return;
+            const burst = () => {
+                const fieldBox = field.getBoundingClientRect();
+                const temple = field.querySelector('.temple')?.getBoundingClientRect();
+                if (!temple || temple.width < 2) return;
+                const originX = temple.left - fieldBox.left + temple.width * 0.5;
+                const originY = temple.top - fieldBox.top + temple.height * 0.18;
+                for (let i = 0; i < 18; i += 1) {
+                    const angle = -Math.PI * 0.78 + (Math.random() - 0.5) * 0.85;
+                    const speed = 70 + Math.random() * 90;
+                    sparks.push({
+                        x: originX + (Math.random() - 0.5) * 6,
+                        y: originY + Math.random() * 4,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        age: 0,
+                        life: 7 + Math.random() * 2.5,
+                        size: 1.8 + Math.random() * 1.7,
+                        fadeAt: 0.66 + Math.random() * 0.1,
+                    });
+                }
+            };
 
-        type Slot = { id: number; startAngle: number; armed: boolean };
-        let running = false;
-        let scrolling = false;
-        let scrollEnd: number | undefined;
-        let slotTimer: number | undefined;
-        let slokaCursor = 0;
-        let slots: Slot[] = [];
-        let slotSeq = 0;
-        const size = '6.7rem';
+            const draw = () => {
+                const width = canvas.clientWidth;
+                const height = canvas.clientHeight;
+                ctx.clearRect(0, 0, width, height);
+                const color = accent();
+                for (const spark of sparks) {
+                    const t = spark.age / spark.life;
+                    if (t >= 1) continue;
+                    const fade = t < spark.fadeAt ? 1 : 1 - (t - spark.fadeAt) / (1 - spark.fadeAt);
+                    const alpha = Math.max(0, fade);
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.globalAlpha = alpha * 0.22;
+                    ctx.arc(spark.x, spark.y, spark.size * 3.1, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.globalAlpha = alpha * 0.95;
+                    ctx.arc(spark.x, spark.y, spark.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+            };
 
-        function nextSloka(): string {
-            const sloka = GITA_SLOKAS[slokaCursor % GITA_SLOKAS.length];
-            slokaCursor++;
-            return sloka;
-        }
+            const frame = (now: number) => {
+                const dt = Math.min(0.032, (now - last) / 1000);
+                last = now;
 
-        function makeProbe(): HTMLElement {
-            const probe = document.createElement('span');
-            probe.className = 'rune';
-            probe.style.position = 'absolute';
-            probe.style.left = '-9999px';
-            probe.style.top = '0';
-            probe.style.visibility = 'hidden';
-            probe.style.pointerEvents = 'none';
-            host.appendChild(probe);
-            return probe;
-        }
-
-        const persistentProbe = makeProbe();
-
-        function slokaArcDeg(sloka: string, radius: number): number {
-            const degPerPx = 180 / (Math.PI * radius);
-            const gap = remToPx(size) * 0.04;
-            let linear = remToPx(size) * 1.1;
-            for (const glyph of aksarasOf(wrapSloka(sloka))) {
-                linear +=
-                    measureAksara(persistentProbe, glyph, size).width + gap;
-            }
-            return linear * degPerPx;
-        }
-
-        function tagNewRunes(id: number, beforeCount: number) {
-            [...world.children].slice(beforeCount).forEach((node) => {
-                (node as HTMLElement).dataset.slot = String(id);
-            });
-        }
-
-        function removeSlot(id: number) {
-            world
-                .querySelectorAll(`.rune[data-slot="${id}"]`)
-                .forEach((el) => el.remove());
-        }
-
-        function addSlokaAt(
-            startAngle: number,
-            sloka: string,
-            radius: number,
-            id: number
-        ) {
-            const before = world.childElementCount;
-            placeSloka(world, persistentProbe, sloka, {
-                radius,
-                size,
-                opacity: 0.96,
-                startAngle,
-            });
-            tagNewRunes(id, before);
-        }
-
-        function build() {
-            world.replaceChildren();
-            slots = [];
-            slotSeq = 0;
-            slokaCursor = 0;
-            persistentProbe.style.fontSize = size;
-            let linear = 0;
-            const gap = remToPx(size) * 0.04;
-            for (const glyph of aksarasOf(wrapSloka(GITA_SLOKAS[0]))) {
-                linear +=
-                    measureAksara(persistentProbe, glyph, size).width + gap;
-            }
-            const maxArcRad = (110 * Math.PI) / 180;
-            const radius = Math.max(
-                window.innerWidth * 0.78,
-                linear / maxArcRad,
-                820
-            );
-            host.style.perspective = `${Math.round(radius * 1.7)}px`;
-            world.dataset.radius = String(radius);
-
-            let cursor = 0;
-            let guard = 0;
-            while (cursor < 360 && guard < GITA_SLOKAS.length) {
-                const sloka = nextSloka();
-                const arc = slokaArcDeg(sloka, radius);
-                if (cursor > 0 && cursor + arc > 365) break;
-                const startAngle = cursor + arc / 2;
-                const id = slotSeq++;
-                addSlokaAt(startAngle, sloka, radius, id);
-                slots.push({ id, startAngle, armed: true });
-                cursor += arc;
-                guard++;
-            }
-        }
-
-        function refreshHiddenSlot(slot: Slot) {
-            const radius = Number(world.dataset.radius);
-            if (!Number.isFinite(radius)) return;
-            removeSlot(slot.id);
-            addSlokaAt(slot.startAngle, nextSloka(), radius, slot.id);
-        }
-
-        function wrap180(deg: number) {
-            return ((((deg + 180) % 360) + 360) % 360) - 180;
-        }
-
-        const SPIN_MS = 42_000;
-
-        function worldRotateY(): number {
-            const anim = world.getAnimations()[0];
-            const t = Number(anim?.currentTime ?? 0);
-            if (!Number.isFinite(t)) return 0;
-            return -((t % SPIN_MS) / SPIN_MS) * 360;
-        }
-
-        function tickSlots() {
-            if (scrolling || document.hidden || reduceMotion) return;
-            const rot = worldRotateY();
-            for (const slot of slots) {
-                const facing = wrap180(slot.startAngle + rot);
-                if (Math.abs(facing) > 110) {
-                    if (slot.armed) {
-                        slot.armed = false;
-                        refreshHiddenSlot(slot);
+                if (!document.hidden && shown()) {
+                    if (mode === 'enter') {
+                        const ax = -stiffness * x - damping * vx;
+                        vx += ax * dt;
+                        x += vx * dt;
+                        const ao = -stiffness * (opacity - 0.92) - damping * ov;
+                        ov += ao * dt;
+                        opacity += ov * dt;
+                        if (Math.abs(x) < 0.5 && Math.abs(vx) < 6 && opacity > 0.86) {
+                            x = 0;
+                            vx = 0;
+                            opacity = 0.92;
+                            ov = 0;
+                            mode = 'hold';
+                            held = 0;
+                        }
+                    } else if (mode === 'hold') {
+                        held += dt;
+                        if (held >= HOLD) {
+                            mode = 'leave';
+                            driftV = -6;
+                        }
+                    } else {
+                        driftV += 10 * dt;
+                        driftV *= Math.exp(-1.1 * dt);
+                        driftY += driftV * dt;
+                        opacity -= dt * 0.34;
+                        if (opacity <= 0) {
+                            opacity = 0;
+                            driftY = 0;
+                            driftV = 0;
+                            x = 28;
+                            vx = 0;
+                            ov = 0;
+                            paint();
+                            burst();
+                            mode = 'enter';
+                        }
                     }
-                } else if (Math.abs(facing) < 50) {
-                    slot.armed = true;
+
+                    line.style.opacity = String(Math.max(0, Math.min(opacity, 1)));
+                    line.style.transform = `translate3d(${x.toFixed(2)}px, ${driftY.toFixed(2)}px, 0)`;
+
+                    for (let i = sparks.length - 1; i >= 0; i -= 1) {
+                        const spark = sparks[i];
+                        if (!spark) continue;
+                        spark.age += dt;
+                        if (spark.age >= spark.life) {
+                            sparks.splice(i, 1);
+                            continue;
+                        }
+                        const drag = Math.exp(-0.9 * dt);
+                        spark.vx *= drag;
+                        spark.vy *= drag;
+                        spark.vy += 8 * dt;
+                        spark.x += spark.vx * dt;
+                        spark.y += spark.vy * dt;
+                    }
+                    draw();
                 }
-            }
-        }
 
-        function startSpin() {
-            if (running || reduceMotion) return;
-            running = true;
-            world.style.animationPlayState = 'running';
-            if (!slotTimer) {
-                slotTimer = window.setInterval(tickSlots, 1200);
-            }
-        }
+                requestAnimationFrame(frame);
+            };
 
-        function stopSpin() {
-            running = false;
-            world.style.animationPlayState = 'paused';
-            if (slotTimer) {
-                window.clearInterval(slotTimer);
-                slotTimer = undefined;
-            }
-        }
-
-        const boot = () => {
-            build();
-            if (reduceMotion) {
-                world.style.transform = 'rotateY(12deg)';
-            } else {
-                startSpin();
-            }
-        };
-        if (document.fonts?.ready) {
-            document.fonts.ready.then(boot).catch(boot);
-        } else {
-            boot();
-        }
-
-        document.addEventListener('visibilitychange', () => {
-            if (reduceMotion) return;
-            if (document.hidden) stopSpin();
-            else startSpin();
-        });
-
-        window.addEventListener(
-            'scroll',
-            () => {
-                if (!scrolling) {
-                    scrolling = true;
-                    document.documentElement.classList.add('is-scrolling');
-                }
-                if (scrollEnd) window.clearTimeout(scrollEnd);
-                scrollEnd = window.setTimeout(() => {
-                    scrolling = false;
-                    document.documentElement.classList.remove('is-scrolling');
-                }, 180);
-            },
-            { passive: true }
-        );
-
-        let resizeTimer: number | undefined;
-        window.addEventListener('resize', () => {
-            if (resizeTimer) window.clearTimeout(resizeTimer);
-            resizeTimer = window.setTimeout(() => {
-                const wasRunning = running;
-                stopSpin();
-                build();
-                if (!reduceMotion && wasRunning && !document.hidden) {
-                    startSpin();
-                } else if (reduceMotion) {
-                    world.style.transform = 'rotateY(12deg)';
-                }
-            }, 200);
-        });
-    }
-
-    function scheduleRunesWhenIdle() {
-        const run = () => initRuneField();
-        if ('requestIdleCallback' in window) {
-            requestIdleCallback(run, { timeout: 2000 });
-        } else {
-            setTimeout(run, 0);
+            fit();
+            burst();
+            window.addEventListener('resize', () => {
+                fit();
+                sparks.length = 0;
+                if (mode !== 'leave') burst();
+            });
+            requestAnimationFrame(frame);
         }
     }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', scheduleRunesWhenIdle);
-    } else {
-        scheduleRunesWhenIdle();
-    }
-
-    let resizeToDesktopTimer: number | undefined;
-    window.addEventListener('resize', () => {
-        if (resizeToDesktopTimer) window.clearTimeout(resizeToDesktopTimer);
-        resizeToDesktopTimer = window.setTimeout(() => {
-            if (window.matchMedia(DESKTOP_QUERY).matches) {
-                initRuneField();
-            }
-        }, 250);
-    });
-
-    // --------------------------
-    // THEME CHANGE LISTENER
-    // --------------------------
-    const observer = new MutationObserver((mutations) => {
-        mutations.forEach((mutation) => {
-            if (
-                mutation.type === 'attributes' &&
-                mutation.attributeName === 'class'
-            ) {
-                const isDark =
-                    document.documentElement.classList.contains('dark');
-                const newTheme = isDark ? 'dark' : 'light';
-                document.body.setAttribute('data-theme', newTheme);
-            }
-        });
-    });
-
-    observer.observe(document.documentElement, {
-        attributes: true,
-        attributeFilter: ['class'],
-    });
 </script>

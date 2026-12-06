@@ -21,8 +21,9 @@ const navItems = [
 ];
 ---
 
-<header class="cv-site-header w-full flex justify-center items-center fixed top-0 left-0 right-0 z-50 transform-gpu">
-    <div class="cv-nav-row mt-4 sm:mt-5 flex items-center gap-2 px-3">
+<header class="cv-site-header w-full flex flex-col justify-center items-center relative z-20">
+    <p class="cv-shri">॥ श्री ॥</p>
+    <div class="cv-nav-row flex items-center gap-2 px-3">
         <nav aria-label="Primary" class="cv-nav-pill cv-glass rounded-full p-1 shadow-lg">
             <ul class="flex items-center gap-0.5">
                 {
@@ -68,6 +69,21 @@ const navItems = [
 </header>
 
 <style>
+    .cv-site-header {
+        gap: 1.25rem;
+        padding: 1.25rem 1rem;
+    }
+    .cv-shri {
+        margin: 0;
+        color: var(--accent);
+        font-family: 'Noto Serif Devanagari', 'Noto Serif', serif;
+        font-weight: 700;
+        font-size: clamp(1.55rem, 1.25rem + 0.8vw, 1.95rem);
+        line-height: 1.2;
+        letter-spacing: 0;
+        white-space: nowrap;
+        text-wrap: balance;
+    }
     .cv-nav-idle {
         color: var(--palette-600);
     }
@@ -95,13 +111,18 @@ const navItems = [
         justify-content: center;
     }
     /* Keep the pill compact on small screens */
+    .cv-nav-link {
+        min-height: 44px;
+    }
     @media (max-width: 480px) {
-        .cv-nav-row {
-            gap: 0.4rem;
+        .cv-site-header {
+            gap: 1.25rem;
+            padding: 1.25rem 0.75rem;
         }
-        .cv-nav-link {
-            padding: 0.4rem 0.7rem;
-            font-size: 0.82rem;
+        .cv-nav-row {
+            gap: 0.5rem;
+            padding-left: 0;
+            padding-right: 0;
         }
     }
 </style>

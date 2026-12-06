@@ -1,4 +1,4 @@
-/** Bhagavad Gita verses inscribed as whole slokas in the 3D background. */
+/** Bhagavad Gita verses. The ink temple shows each sloka whole. */
 export const GITA_SLOKAS = [
     'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥',
     'मात्रास्पर्शास्तु कौन्तेय शीतोष्णसुखदुःखदाः। आगमापायिनोऽनित्यास्तांस्तितिक्षस्व भारत॥',
