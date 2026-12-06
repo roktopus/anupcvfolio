@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 183 205" fill-rule="evenodd">
+  <path fill="url(#webxr-wing-l)" d="M40.88 194.58C37.71 187.04 1.09 99.02 1.09 99.02c0 0-8.55-20.3 22.18-34.73C54 49.86 91.4 31.69 91.4 31.69v137.93c0 0-22.14 21.96-30.9 30.76-7.96 8-16.45 1.78-19.62-5.8z"/>
+  <path fill="url(#webxr-wing-r)" d="M141.93 194.58c3.16-7.54 39.78-95.56 39.78-95.56 0 0 8.55-20.31-22.18-34.73C128.81 49.86 91.4 31.69 91.4 31.69v137.93c0 0 22.14 21.96 30.9 30.76 7.96 8 16.45 1.78 19.63-5.8z"/>
+  <path fill="url(#webxr-tip-l)" d="M91.4 31.69 27.9.88c0 0-13.53-5.96-10.14 13.1l8.68 48.81z"/>
+  <path fill="url(#webxr-tip-r)" d="M91.4 31.69 154.91.88c0 0 13.53-5.96 10.14 13.1l-8.68 48.81z"/>
+  <defs>
+    <linearGradient id="webxr-wing-l" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-45.7 252.22 -252.22 -45.7 91.42 -10.55)">
+      <stop stop-color="#f00"/>
+      <stop offset="1" stop-color="#900"/>
+    </linearGradient>
+    <linearGradient id="webxr-wing-r" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-106.54 -204.12 -204.12 106.54 130.19 203.94)">
+      <stop stop-color="#f00"/>
+      <stop offset="1" stop-color="#900"/>
+    </linearGradient>
+    <linearGradient id="webxr-tip-l" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(127.94 219.93 -219.93 127.94 17.19 -13.34)">
+      <stop stop-color="#900" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#fe0000" stop-opacity=".65"/>
+    </linearGradient>
+    <linearGradient id="webxr-tip-r" x2="1" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-45.7 252.22 -252.22 -45.7 91.42 -10.55)">
+      <stop stop-color="#f00" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#900" stop-opacity=".65"/>
+    </linearGradient>
+  </defs>
+</svg>

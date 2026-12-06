@@ -348,7 +348,7 @@ function resolveCompanyLogo(ref: string): CompanyLogoResolved {
             </span>
             <h2 class="cv-h2">The technologies and practices I rely on.</h2>
         </div>
-        <div class="cv-card-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="cv-card-grid grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {
                 craftAndTools.map((domain) => (
                     <article class="cv-card cv-card-hover cv-craft p-5 flex flex-col gap-4">
@@ -368,7 +368,7 @@ function resolveCompanyLogo(ref: string): CompanyLogoResolved {
                                             height={28}
                                             loading="lazy"
                                             decoding="async"
-                                            class="cv-tool-logo"
+                                            class:list={['cv-tool-logo', tool.invertOnDark && 'cv-tool-logo-invert']}
                                         />
                                         <span class="cv-tool-name">{tool.name}</span>
                                     </li>
@@ -586,6 +586,9 @@ function resolveCompanyLogo(ref: string): CompanyLogoResolved {
     }
     .cv-tool-logo {
         width: 22px; height: 22px; object-fit: contain; flex-shrink: 0;
+    }
+    :global(html.dark .cv-tool-logo-invert) {
+        filter: invert(1);
     }
     .cv-tool-name {
         font-size: 0.78rem; font-weight: 600; color: var(--palette-700);

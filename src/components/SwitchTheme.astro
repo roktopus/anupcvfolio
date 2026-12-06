@@ -70,27 +70,27 @@ const { className = '' } = Astro.props;
 <script is:inline>
     (function () {
         var THEME_KEY = 'theme';
-        var buttons = document.querySelectorAll('.theme-toggle');
-        if (!buttons.length) return;
 
         function applyAria() {
             var dark = document.documentElement.classList.contains('dark');
             var label = dark ? 'Switch to light theme' : 'Switch to dark theme';
-            buttons.forEach(function (btn) {
+            document.querySelectorAll('.theme-toggle').forEach(function (btn) {
                 btn.setAttribute('aria-label', label);
             });
         }
 
         applyAria();
-
-        buttons.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var dark = document.documentElement.classList.toggle('dark');
-                try {
-                    localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
-                } catch (e) {}
-                applyAria();
-            });
+        // One listener for the whole visit. The button itself is replaced on
+        // each navigation, and this script does not run again.
+        document.addEventListener('click', function (event) {
+            var btn = event.target && event.target.closest && event.target.closest('.theme-toggle');
+            if (!btn) return;
+            var dark = document.documentElement.classList.toggle('dark');
+            try {
+                localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light');
+            } catch (e) {}
+            applyAria();
         });
+        document.addEventListener('astro:page-load', applyAria);
     })();
 </script>

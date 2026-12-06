@@ -110,7 +110,7 @@ type P = {
 
 export function mountTemple(canvas: HTMLCanvasElement): () => void {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   const scene = new THREE.Scene();
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1000, 1000);
@@ -358,14 +358,20 @@ export function mountTemple(canvas: HTMLCanvasElement): () => void {
   window.addEventListener('resize', place);
 
   let raf = 0;
+  let simTime = 0;
   const clock = new THREE.Clock();
   const posArr = sparkGeo.attributes.position.array as Float32Array;
   const lifeArr = sparkGeo.attributes.aLife.array as Float32Array;
   const sizeArr = sparkGeo.attributes.aSize.array as Float32Array;
 
   const frame = () => {
+    raf = 0;
+    // Hidden tabs throttle rAF but still wake the GPU. Stop until we're shown.
+    if (document.hidden) return;
     const dt = Math.min(clock.getDelta(), 0.04);
-    const t = clock.elapsedTime;
+    // Own clock so a gap while hidden doesn't jump the wind phase or the flame.
+    simTime += dt;
+    const t = simTime;
     fireMat.uniforms.uTime.value = t;
     if (!reduce) {
       // embers are carried by a gusty breeze whose prevailing direction is
@@ -421,10 +427,21 @@ export function mountTemple(canvas: HTMLCanvasElement): () => void {
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   };
-  raf = requestAnimationFrame(frame);
+
+  const resume = () => {
+    if (document.hidden || raf) return;
+    clock.getDelta();
+    raf = requestAnimationFrame(frame);
+  };
+  document.addEventListener('visibilitychange', resume);
+  window.addEventListener('pageshow', resume);
+  clock.getDelta();
+  if (!document.hidden) raf = requestAnimationFrame(frame);
 
   return () => {
     cancelAnimationFrame(raf);
+    document.removeEventListener('visibilitychange', resume);
+    window.removeEventListener('pageshow', resume);
     window.removeEventListener('resize', place);
     renderer.dispose();
     fireMat.dispose();

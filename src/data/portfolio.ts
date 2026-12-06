@@ -59,12 +59,14 @@ export type CraftTool = {
     name: string;
     /** Filename inside src/assets/icons/skills (resolved at build time). */
     icon?: string;
+    /** Black marks disappear on the dark tile. Invert them there. */
+    invertOnDark?: boolean;
 };
 
 export type CraftDomain = {
     title: string;
     description: string;
-    icon: 'spatial' | 'product' | 'cloud' | 'platform';
+    icon: 'spatial' | 'product' | 'cloud' | 'platform' | 'apps' | 'ai';
     tools: CraftTool[];
 };
 
@@ -74,10 +76,10 @@ export const craftAndTools: CraftDomain[] = [
         description: 'Real-time 3D and XR for the open web.',
         icon: 'spatial',
         tools: [
-            { name: 'Three.js' },
-            { name: 'A-Frame' },
-            { name: 'Babylon.js' },
-            { name: 'WebXR' },
+            { name: 'Three.js', icon: 'threejs-original.svg', invertOnDark: true },
+            { name: 'A-Frame', icon: 'aframe-original.svg' },
+            { name: 'Babylon.js', icon: 'babylonjs-original.svg' },
+            { name: 'WebXR', icon: 'webxr-original.svg' },
         ],
     },
     {
@@ -111,6 +113,31 @@ export const craftAndTools: CraftDomain[] = [
             { name: 'PostgreSQL', icon: 'postgresql-original.svg' },
             { name: 'MySQL', icon: 'mysql-original.svg' },
             { name: 'Python', icon: 'python-original.svg' },
+        ],
+    },
+    {
+        title: 'App Development',
+        description: 'iOS and Android apps, native and cross-platform.',
+        icon: 'apps',
+        tools: [
+            { name: 'iOS', icon: 'apple-original.svg', invertOnDark: true },
+            { name: 'Android', icon: 'android-original.svg' },
+            { name: 'Flutter', icon: 'flutter-original.svg' },
+            { name: 'React Native', icon: 'react-original.svg' },
+            { name: 'RoomPlan', icon: 'roomplan-original.svg' },
+            { name: 'Metal', icon: 'metal-original.svg', invertOnDark: true },
+        ],
+    },
+    {
+        title: 'AI Tools',
+        description: 'Agents and models I use to build.',
+        icon: 'ai',
+        tools: [
+            { name: 'Cursor', icon: 'cursor-original.svg', invertOnDark: true },
+            { name: 'Codex', icon: 'codex-original.svg', invertOnDark: true },
+            { name: 'Claude', icon: 'claude-original.svg', invertOnDark: true },
+            { name: 'Command Code', icon: 'commandcode-original.svg' },
+            { name: 'OpenClaw', icon: 'openclaw-original.svg' },
         ],
     },
 ];
